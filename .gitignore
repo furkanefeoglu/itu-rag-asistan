@@ -11,3 +11,4 @@ wheels/
 data/raw/
 qdrant_storage/
 .env
+data/processed/

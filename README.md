@@ -1,198 +1,252 @@
-# İTÜ Yönetmelik Asistanı: Türkçe RAG
+# ITU Regulations Assistant: Retrieval-Augmented QA for Turkish
+
+**English** | [Türkçe](README.tr.md)
 
 [![CI](https://github.com/furkanefeoglu/itu-rag-asistan/actions/workflows/ci.yml/badge.svg)](https://github.com/furkanefeoglu/itu-rag-asistan/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
+![Docker](https://img.shields.io/badge/docker-compose-2496ED)
 
-İTÜ lisans yönetmelikleri (10 belge, 106 sayfa) üzerinde Türkçe soru cevaplayan ve her bilgiye kaynak gösteren bir RAG (Retrieval-Augmented Generation) sistemi. Öğrencinin "ÇAP başvurusu için GNO kaç olmalı?" gibi sorularını yönetmelik maddelerinden cevaplar; belgede olmayan bilgiyi uydurmak yerine "bulamadım" der.
+A retrieval-augmented generation (RAG) system that answers student questions about Istanbul Technical University's undergraduate regulations in Turkish. Every claim in an answer cites the source page. If the documents do not contain the answer, the system says so instead of guessing.
 
-**Öne çıkanlar**
+The corpus contains 10 official regulation documents (106 pages). Questions are written the way students actually type them: often without Turkish characters, with abbreviations, and spanning more than one document.
 
-- Cevap doğruluğu baseline'da **%68.3** iken her adımı ölçerek **%96.7**'ye çıktı (sistemin hiç görmediği 30 soruluk holdout seti).
-- Kaynağa sadakat **%98.5**, atıf isabeti **%99**: cevaptaki iddialar gösterilen kaynakta gerçekten yazıyor.
-- **Hibrit arama:** bge-m3 vektör araması + harici paketsiz yazılmış, Türkçe'ye uyarlanmış **BM25**, Reciprocal Rank Fusion ile birleştiriliyor.
-- **Madde bazlı chunking:** yönetmelik yapısına göre parçalama ve ingestion doğrulama raporu. Bu rapor, sessizce kaybolan maddeleri ve PDF'te **resim olarak duran tabloları** yakaladı.
-- **Üretim tarafı:** FastAPI, Docker Compose, Gemini meşgulken yedek modele geçiş, gecikme ölçümü, GitHub Actions'ta birim testleri.
+The project's focus is **measurement**. Every design decision was evaluated against a fixed test set, and the final configuration was scored exactly once on a held-out set it had never seen.
 
-**Stack:** Python · BAAI/bge-m3 · Qdrant · Gemini · FastAPI · Docker Compose · Streamlit · pytest · uv
+## Contents
 
-![Cevap doğruluğu gelişimi](docs/accuracy_progression.png)
+- [Key results](#key-results)
+- [Example](#example)
+- [Architecture](#architecture)
+- [Design decisions](#design-decisions)
+- [Experiments](#experiments)
+- [Evaluation methodology](#evaluation-methodology)
+- [Error analysis](#error-analysis)
+- [Limitations](#limitations)
+- [Getting started](#getting-started)
+- [Repository structure](#repository-structure)
+- [Future work](#future-work)
 
-## Mimari
+## Key results
+
+| | Value |
+|---|---|
+| **Answer accuracy, held-out set** (30 unseen questions, single run) | **96.7%** (29/30) |
+| Answer accuracy, dev set (71 questions) | 95.8% |
+| Faithfulness: claims explicitly supported by the cited sources | 98.5% |
+| Citation precision | 99.0% |
+| Retrieval hit@1 / MRR / nDCG@8 (held-out) | 96.0% / 0.980 / 0.961 |
+| Latency, retrieval / generation (mean, p95) | 177 / 409 ms · 4.9 / 10.0 s |
+
+On the original 41 hand-written questions, accuracy went from **68.3%** (baseline) to **92.7%** through article-aware chunking and hybrid retrieval:
+
+![Answer accuracy after each improvement](docs/accuracy_progression_en.png)
+
+## Example
+
+> **Question:** *Final sinavina vefat nedeniyle giremeyen ogrenci ne zaman basvurur ve final mazeret sinavi ne zaman yapilir?*
+> (A student missed the final exam because of a death in the family. When do they apply, and when is the make-up exam held?)
+>
+> **Answer (translated):** The student must submit the death certificate to the faculty within **5 working days** of the exam date [1][2]. Final make-up exams are held **in the week following the final exams** [1], on the dates set in the academic calendar [4].
+>
+> *Retrieved sources: `lisans_yonetmeligi.pdf p.17`, `mazeret_esaslari.pdf p.3-4`, … (8 chunks from 5 documents), retrieval 95 ms, generation 7.1 s.*
+
+The question is written without Turkish characters (`sinavina` instead of `sınavına`), and the answer combines two different regulations.
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    subgraph Ingestion["Ingestion (bir kez)"]
-        PDF[PDF yönetmelikler] --> ING[ingest.py<br/>metin + resimdeki tablolar]
-        ING --> CH[chunk.py<br/>madde / fıkra bazlı parçalar]
-        CH --> VAL[validate.py<br/>eksik madde, kapsama, resim kontrolü]
-        CH --> IDX[index.py<br/>bge-m3 embedding]
+    subgraph Ingestion["Ingestion (offline)"]
+        PDF[Regulation PDFs] --> ING[ingest.py<br/>text + tables in images]
+        ING --> CH[chunk.py<br/>article / paragraph chunks]
+        CH --> VAL[validate.py<br/>missing articles, coverage, images]
+        CH --> IDX[index.py<br/>bge-m3 embeddings]
         IDX --> QD[(Qdrant)]
     end
-    subgraph Query["Sorgu"]
-        Q[Soru] --> VS[Vektör arama<br/>ilk 30]
-        Q --> BM[BM25<br/>ilk 30]
+    subgraph Query["Query"]
+        Q[Question] --> VS[Vector search<br/>top 30]
+        Q --> BM[BM25<br/>top 30]
         QD --> VS
         CH -.-> BM
-        VS --> RRF[RRF birleştirme<br/>ilk 8]
+        VS --> RRF[Reciprocal Rank Fusion<br/>top 8]
         BM --> RRF
-        RRF --> GEN[Gemini<br/>kaynaklı cevap + atıflar]
-        GEN -->|503/429| FB[Yedek model]
+        RRF --> GEN[Gemini<br/>grounded answer + citations]
+        GEN -->|503 / 429| FB[Fallback model]
     end
     GEN --> API[FastAPI /ask]
-    GEN --> UI[Streamlit]
+    GEN --> UI[Streamlit demo]
 ```
 
-| Adım | Dosya | Ne yapar |
+| Stage | Module | Responsibility |
 |---|---|---|
-| Ingestion | `ingest.py` | PDF'ten sayfa metnini çıkarır, tarayıcı başlık/altlıklarını temizler. `--images` ile büyük resimleri (tablolar, formüller) Gemini'nin görsel yeteneğiyle metne çevirir; sonuç önbelleğe alınır. |
-| Chunking | `chunk.py` | Her yönetmelik maddesi ayrı parça; başına `Belge - Madde N (Başlık)` eklenir. 2500 karakteri aşan maddeler fıkra (`(1)`, `(2)`) sınırlarından bölünür; bir fıkra asla ikiye ayrılmaz. 239 parça. |
-| Doğrulama | `validate.py` | Belge başına madde sayısı, numara atlamaları, satır kapsaması, kısa parçalar ve metne aktarılmamış resimleri raporlar. |
-| Arama | `retrieve.py` | Vektör (bge-m3/Qdrant) ve BM25'ten 30'ar aday alır, RRF ile birleştirir. BM25, Türkçe harfleri ASCII'ye indirir (`başvuru` = `basvuru`) ve 5 harflik kök kullanır. Opsiyonel cross-encoder reranker. |
-| Üretim | `generate.py` | Sadece verilen kaynaklardan, `[n]` atıflı cevap. Çok parçalı soruda her parçayı ayrı cevaplar; kısmi bilgi varsa eksik kısmı belirtir. 503/429'da yedek modele geçer. |
-| Servis | `api.py` | `GET /health`, `POST /ask` (cevap, kaynaklar, kullanılan model, gecikme). |
+| Ingestion | `ingest.py` | Extracts page text with PyMuPDF and removes browser headers and footers. With `--images`, large embedded images (tables, formulas) are transcribed by a multimodal Gemini call and cached by content hash. |
+| Chunking | `chunk.py` | One chunk per regulation article, prefixed with `Document - Article N (Title)`. Articles over 2,500 characters are split at numbered-paragraph boundaries, so a paragraph is never cut in half. 239 chunks in total. |
+| Validation | `validate.py` | Reports article counts, gaps in article numbering, line coverage, very short chunks and untranscribed images per document. Exits non-zero on warnings. |
+| Retrieval | `retrieve.py` | Dense search (bge-m3 in Qdrant) and a custom BM25 each return 30 candidates, fused with RRF (k = 60). An optional cross-encoder reranking mode is also available. |
+| Generation | `generate.py` | Answers only from the retrieved sources, with `[n]` citations. It answers each part of a multi-part question, states which part is missing, and retries or switches to a fallback model on rate limits. |
+| Serving | `api.py` | `GET /health` and `POST /ask`, which returns the answer, sources with page ranges, the model used and latency. |
 
-## Sonuçlar
+## Design decisions
 
-### Final (holdout: 30 görülmemiş soru, tek ölçüm)
+**Chunk by article, not by character count.** Regulations are organised into numbered articles (*Madde*). Fixed 1,500-character chunks split conditions across chunks and mixed unrelated articles together. Article-based chunks with a document and title header raised accuracy from 68.3% to 85.4% on their own.
 
-| Metrik | Değer |
-|---|---|
-| **Cevap doğruluğu** | **%96.7** (29/30) |
-| Doğrudan / Çok kaynaklı / Cevapsız | 18/18 · 7/7 · 4/5 |
-| Kaynağa sadakat | %98.5 |
-| Atıf isabeti | %99.0 |
-| hit@1 / MRR / nDCG@8 | %96.0 / 0.980 / 0.961 |
-| Arama süresi (ort / p95) | 177 ms / 409 ms |
-| Cevap üretim süresi (ort / p95) | 4.9 sn / 10.0 sn |
+**Write BM25 from scratch with Turkish normalisation.** Students often type without Turkish characters, and Turkish is agglutinative (*sınav*, *sınavı*, *sınavlarda*). The tokenizer folds Turkish letters to ASCII and truncates tokens to a 5-character prefix, a cheap stand-in for stemming. BM25 alone beat dense retrieval on hit@1 (77.1% vs 65.7%), and fusing the two was better than either.
 
-Dev setinde (71 soru, final ayar) doğruluk **%95.8**, sadakat **%99.6**.
+**Measure the reranker, then leave it out.** A cross-encoder (`bge-reranker-v2-m3`) improved hit@1 from 80.0% to 88.3%, but cost about 19 seconds per query on CPU. Hybrid retrieval already places 97% of the required pages in the top 8, and the LLM reads all 8. Better ranking inside that window therefore changes answers very little. Reranking stays available as `SEARCH_MODE=rerank` for GPU deployments.
 
-### Deney günlüğü
+**Validate ingestion explicitly.** The validation report found two silent failures that no retrieval tuning could have fixed:
+- Two articles that did not match the article pattern.
+- A grading table stored as an image.
 
-Her değişiklik aynı test setiyle önce/sonra ölçüldü. İlk aşama, elle yazılmış 41 soruyla yapıldı:
+Both are described under [Error analysis](#error-analysis).
 
-| Deney | Değişiklik | hit@1 | MRR | Doğruluk | Çok kaynaklı |
+## Experiments
+
+Each change was measured before and after on the same questions. Phase 1 used the 41 hand-written questions:
+
+| Run | Change | hit@1 | MRR | Accuracy | Multi-source |
 |---|---|---|---|---|---|
-| baseline | 1500 karakterlik sabit parçalar, vektör, top-5 | %54.3 | 0.637 | %68.3 | 4/10 |
-| article | Madde bazlı parçalar + başlık | %68.6 | 0.803 | %85.4 | 5/10 |
-| article_v2_k8 | Fıkra sınırında bölme, top-8, çok parçalı soru prompt'u | %65.7 | 0.775 | %90.2 | 7/10 |
-| **hybrid_k8** | **BM25 + vektör, RRF** | **%80.0** | **0.881** | **%92.7** | 7/10 |
+| baseline | Fixed 1,500-char chunks, dense retrieval, top-5 | 54.3% | 0.637 | 68.3% | 4/10 |
+| article | Article-based chunks with headers | 68.6% | 0.803 | 85.4% | 5/10 |
+| article_v2_k8 | Paragraph-boundary splits, top-8, multi-part prompt | 65.7% | 0.775 | 90.2% | 7/10 |
+| **hybrid_k8** | **BM25 + dense retrieval, fused with RRF** | **80.0%** | **0.881** | **92.7%** | 7/10 |
 
-Arama yöntemlerinin karşılaştırması (sadece arama, 41 soru, top-8):
+Retrieval only (41 questions, top-8):
 
-| Arama | hit@1 | MRR | Kapsama (recall) |
+| Retriever | hit@1 | MRR | Recall@8 |
 |---|---|---|---|
-| Vektör (bge-m3) | %65.7 | 0.775 | %94.0 |
-| BM25 (Türkçe uyarlamalı) | %77.1 | 0.862 | %92.6 |
-| **Hibrit (RRF)** | **%80.0** | **0.881** | **%96.2** |
+| Dense (bge-m3) | 65.7% | 0.775 | 94.0% |
+| BM25 (Turkish-normalised) | 77.1% | 0.862 | 92.6% |
+| **Hybrid (RRF)** | **80.0%** | **0.881** | **96.2%** |
 
-İkinci aşamada set 101 soruya çıkarıldı ve ingestion hataları düzeltildi (71 dev sorusu):
+In phase 2 the set grew to 101 questions with a dev/held-out split (dev results, 71 questions):
 
-| Deney | Değişiklik | Doğruluk |
+| Run | Change | Accuracy |
 |---|---|---|
-| hybrid_k8 | 71 soruluk dev seti, yeni hakem | %93.0 |
-| **v3** | Madde regex düzeltmesi + resimdeki tablolar metne çevrildi | **%95.8** |
+| hybrid_k8 | Larger dev set, new judge model | 93.0% |
+| **v3** | Article pattern fix + image tables transcribed | **95.8%** |
 
-### Reranker: ölçüldü, kullanılmadı
+Reranker trade-off (dev set, retrieval only):
 
-`bge-reranker-v2-m3` cross-encoder sıralamayı belirgin iyileştirdi ama CPU'da sorgu başına 19 saniye sürdü. Hızlandırma denemeleri kaliteyi hibritin altına düşürdü (71 dev sorusu, sadece arama):
-
-| Ayar | hit@1 | MRR | Arama süresi |
+| Configuration | hit@1 | MRR | Retrieval latency |
 |---|---|---|---|
-| **Hibrit (kullanılan)** | %80.0 | 0.871 | **81 ms** |
-| + reranker (20 aday, 512 token) | **%88.3** | **0.936** | 18.8 sn |
-| + reranker (10 aday, 256 token) | %76.7 | 0.857 | 4.5 sn |
-| + küçük reranker (mMiniLM, 118M) | %71.7 | 0.822 | 0.45 sn |
+| **Hybrid (deployed)** | 80.0% | 0.871 | **81 ms** |
+| + `bge-reranker-v2-m3` (20 candidates, 512 tokens) | **88.3%** | **0.936** | 18.8 s |
+| + `bge-reranker-v2-m3` (10 candidates, 256 tokens) | 76.7% | 0.857 | 4.5 s |
+| + `mMiniLM` reranker (118M) | 71.7% | 0.822 | 0.45 s |
 
-Ayrıca hibrit arama gereken sayfaların %97'sini zaten ilk 8'e getiriyor ve LLM bu 8 parçanın hepsini görüyor. Bu yüzden sıralamadaki iyileşme cevaba az yansır. GPU olan ortamda `SEARCH_MODE=rerank` ile açılabilir.
+Every run writes a JSON file to `eval/results/` with its full configuration (models, judge, retrieval mode, chunking, top-k) and per-question results, so any number in this README can be traced to a file.
 
-## Değerlendirme metodolojisi
+## Evaluation methodology
 
-**Test seti** (`eval/questions.csv`): 101 soru.
+**Test set** (`eval/questions.csv`, 101 questions)
 
-| | Dev (71) | Holdout (30) |
+| | Dev (71) | Held-out (30) |
 |---|---|---|
-| Doğrudan | 40 | 18 |
-| Çok kaynaklı | 20 | 7 |
-| Cevapsız (belgede yok) | 11 | 5 |
+| Direct (single source) | 40 | 18 |
+| Multi-source | 20 | 7 |
+| Unanswerable (not in the documents) | 11 | 5 |
 
-- **q001-q041** elle yazıldı. Gerçek öğrenci diliyle: Türkçe karakter yok, kısaltmalar ve yazım hataları var.
-- **q042-q101** Gemini ile taslak olarak üretildi ve **beklenen cevapların her biri belgeden elle doğrulandı**. Kaynak sayfa kontrolü için `eval/check_questions.py` ve `eval/dogrulama_holdout.md` kullanıldı.
-- Yeni soruların konuları `eval/suggest_articles.py` ile **henüz soru sorulmamış maddelerden rastgele** seçildi; böylece set, sistemin iyi bildiği konulara kaymadı.
-- **Holdout seti** geliştirme boyunca hiç çalıştırılmadı. Final ayar belirlendikten sonra **bir kez** ölçüldü.
+- **q001–q041** were written by hand in realistic student language.
+- **q042–q101** were drafted with Gemini and then **verified by hand against the source documents**, including every expected answer and source page (see `eval/check_questions.py` and `eval/dogrulama_holdout.md`).
+- Topics for the new questions were sampled at random from articles that no existing question covered (`eval/suggest_articles.py`). This keeps the set from drifting towards topics the system already handled well.
+- The **held-out set was never run during development**. It was evaluated once, after the final configuration was fixed.
 
-**Metrikler**
+**Metrics**
 
-| Metrik | Tanım |
+| Metric | Definition |
 |---|---|
-| hit@k, MRR, nDCG@k | Beklenen sayfa(lar) ilk k parçada mı, ne kadar üstte? Bir parça birden fazla sayfaya yayılabildiği için sayfa aralığıyla kontrol edilir. |
-| Kapsama (recall@k) | Beklenen sayfaların ne kadarı getirildi? Çok kaynaklı sorularda hit@k yanıltıcı olduğu için eklendi. |
-| Doğruluk | LLM hakem: cevap, beklenen cevaptaki temel bilgileri (sayı, koşul, evet/hayır) içeriyor mu? |
-| Sadakat | Ayrı bir hakem çağrısı cevabı iddialara ayırır: her iddia kaynaklarda açıkça yazıyor mu? |
-| Atıf isabeti | `[n]` ile gösterilen kaynak, o iddiayı gerçekten içeriyor mu? |
+| hit@k, MRR, nDCG@k | Whether, and how high, the expected page appears among the top-k chunks. Matched on page ranges, because a chunk can span pages. |
+| Recall@k (coverage) | Fraction of expected pages retrieved. Added because hit@k overstates success on multi-source questions. |
+| Accuracy | LLM judge: does the answer contain the key facts of the reference answer (numbers, conditions, yes/no)? |
+| Faithfulness | A separate judge call splits the answer into claims and checks whether each claim is explicitly stated in the sources. |
+| Citation precision | Whether the source cited with `[n]` actually supports the claim. |
 
-**Hakemin güvenilirliği:** Cevaplar `gemini-3.8-flash` ile üretiliyor, hakem `gemini-3.7-flash`. Hakemin 20 rastgele kararı elle kontrol edildi (`eval/review_judge.py`): **%95 uyum** (19/20). Tek anlaşmazlıkta hakem insandan daha katı davrandı, yani skorlar şişirilmiyor.
+**Judge reliability.** Answers are generated with `gemini-3.8-flash` and judged by `gemini-3.7-flash`. Twenty randomly sampled verdicts were reviewed by hand (`eval/review_judge.py`), and the judge agreed with the human reviewer on 19 of 20 (95%). In the one disagreement the judge was stricter than the human, so the reported scores are not inflated by a lenient judge.
 
-## Hata analizi
+## Error analysis
 
-**Hâlâ başarısız olan sorular** (dev setinde 3 soru, hepsi çok kaynaklı):
+**Remaining failures** (3 dev questions, all multi-source):
 
-- **q031** *"Devamsızlıktan finale giremeyen öğrenci VF mi alır, mazeret sınavına girebilir mi?"* Gerekli 4 sayfanın sadece 2'si geliyor. Model "VF alır" kısmını doğru cevaplıyor ama mazeret kısmında kaynakta açık hüküm göremeyince "bulamadım" diyor.
-- **q032** *"ÇAP öğrencisi ikinci anadalda dereceye girebilir mi?"* Kaynakların hepsi geliyor, ama model "50 krediye kadar 8, üstü için 10 yarıyıl" koşulunun yarısını atlıyor.
-- **q033** *"Yaz okulu dersleri azami süreye sayılır mı, ortalamaya katılır mı?"* İkinci kısmın cevabı başka bir yönetmelikte; o sayfa getirilmiyor.
+- **q031:** *Does a student barred from the final for absence receive VF, and can they take a make-up exam?* Only 2 of the 4 required pages are retrieved. The VF part is answered correctly, but the model declines the make-up part because no explicit rule is in context.
+- **q032:** *Can a double-major student graduate with honours in the second major?* All sources are retrieved, but the answer omits half of a two-part condition (8 semesters up to 50 credits, 10 semesters above).
+- **q033:** *Do summer-school courses count towards the maximum study period and the GPA?* The second half of the answer sits in a different regulation that is not retrieved.
 
-Ortak sorun: cevabı birden fazla belgeye dağılmış sorular. Bir sonraki adım, soruyu alt sorulara ayırıp (query decomposition) her birini ayrı aramak.
+All three need evidence from several documents. Query decomposition, which retrieves separately for each sub-question, is the natural next step.
 
-**Doğru ama kaynağa tam sadık olmayan cevap:** q087'de model iki maddeden doğru bir **çıkarım** yaptı ("tekrarda yeni dönemin yarıyıl içi notları geçerli olur"). Hakem cevabı doğru saydı, ama sadakat metriği bu iddianın kaynakta açıkça yazmadığını yakaladı. Doğruluk ve sadakatin ayrı ölçülmesinin sebebi bu.
+**Correct but not faithful.** In q087 the model combined two articles into a correct inference. The judge accepted the answer, while the faithfulness metric flagged the claim as not stated explicitly in any source. This is why accuracy and faithfulness are reported separately.
 
-**Test setindeki hata:** Holdout'taki tek başarısız soru (q071, "ek sınav başvuru tarihleri nedir?") aslında bir **etiket hatası**. Beklenen cevap "belgelerde yok" diyordu, ama sistem `ek_sinav_hakki.pdf`'teki 2022 tarihlerini doğru buldu (sadakat %100). Sonucu değiştirmedim; holdout skoru olduğu gibi raporlandı.
+**A labelling error in the test set.** The only held-out failure (q071, *When are the additional-exam application dates?*) is a mistake in the reference answer, not in the system. The reference said the information was not in the documents, but the system correctly found the 2022 dates in `ek_sinav_hakki.pdf`, with 100% faithfulness. The score was **not corrected**, so the held-out result stays a genuine single run.
 
-**Ingestion doğrulamasının bulduğu hatalar:**
+**Ingestion bugs found by validation**
 
-- `MADDE 28` (sınav sonuçlarına itiraz) ve `MADDE 6` tiresiz yazıldığı için madde kalıbına uymuyor ve önceki maddenin içine gömülüyordu. Kalıp düzeltildi ve test eklendi.
-- T-skoru dönüşüm tablosu ve yatay geçiş puan formülleri PDF'te **resim** olarak duruyordu, metin çıkarımı bunları hiç görmüyordu. `ingest.py --images` ile metne çevrildi; T-skoru tablosu orijinaliyle hücre hücre karşılaştırıldı. Bu düzeltme q096'yı yanlıştan doğruya çevirdi.
+- `MADDE 28` and `MADDE 6` were written without the usual dash, so they did not match the article pattern and were silently merged into the previous article. The pattern was fixed and covered by a unit test.
+- The T-score conversion table and the transfer-admission formulas were embedded as images, invisible to text extraction. They are now transcribed by `ingest.py --images`. The transcriptions were checked against the original images cell by cell, and the fix turned q096 from wrong to correct.
 
-## Bilinen sınırlamalar
+## Limitations
 
-- Test seti küçük (101 soru) ve tek bir kişi tarafından doğrulandı. Sonuçlar ±birkaç puanlık belirsizlik taşır.
-- Cevap modeli, hakem ve sentetik soruların üreticisi aynı model ailesinden (Gemini). Bu ortak bir yanlılık riski taşır; insan kontrolü (%95 uyum) bu riski azaltır ama ortadan kaldırmaz.
-- Belgeler tarayıcıdan "PDF olarak kaydet" ile alındı; yönetmelik güncellenirse yeniden ingest gerekir.
-- BM25'in 5 harflik kökü basit bir yaklaşım: `sınavı`/`sınavlarda` → `sinav` gibi ekleri iyi topluyor, ama zıt anlamlı kelimeleri de birleştirebiliyor (`başarılı`/`başarısız` → `basar`). Morfolojik analiz (Zemberek) denenmedi.
+- **Small test set.** With 101 questions, verified by a single person, the results carry an uncertainty of a few percentage points.
+- **One model family.** The generator, the judge and the synthetic question writer are all Gemini models, which risks shared bias. The manual judge review (95% agreement) reduces this risk but does not remove it.
+- **Static snapshot.** The documents were saved from the university website as PDFs. Regulation updates require re-ingestion.
+- **Crude stemming.** The 5-character prefix groups inflections well (`sınavı`, `sınavlarda` → `sinav`), but can also merge opposites (`başarılı` / `başarısız` → `basar`). Morphological analysis (e.g. Zemberek) was not evaluated.
 
-## Çalıştırma
+## Getting started
 
-```powershell
-# .env: GEMINI_API_KEY=...
-uv sync
-docker compose up -d qdrant                               # Qdrant
-uv run python -m itu_rag_asistan.ingest --images          # PDF -> metin (+ resimdeki tablolar)
-uv run python -m itu_rag_asistan.chunk --mode article     # madde bazlı parçalar
-uv run python -m itu_rag_asistan.validate                 # ingestion kontrol raporu
-uv run python -m itu_rag_asistan.index                    # embedding -> Qdrant
-docker compose up -d --build                              # API: http://localhost:8000/docs
-uv run streamlit run app/streamlit_app.py                 # demo arayüzü
+**Prerequisites:** Python 3.12, [uv](https://docs.astral.sh/uv/), Docker, and a [Gemini API key](https://aistudio.google.com/apikey).
+
+The regulation PDFs are not redistributed in this repository. Save the pages from [sis.itu.edu.tr/TR/mevzuat](https://www.sis.itu.edu.tr/TR/mevzuat/) as PDF into `data/raw/`, using the file names listed in `DOC_TITLES` in `src/itu_rag_asistan/chunk.py`.
+
+```bash
+cp .env.example .env                                    # then set GEMINI_API_KEY
+uv sync                                                 # install dependencies
+docker compose up -d qdrant                             # start the vector database
+
+uv run python -m itu_rag_asistan.ingest --images        # PDF -> text (+ tables in images)
+uv run python -m itu_rag_asistan.chunk --mode article   # article-based chunks
+uv run python -m itu_rag_asistan.validate               # ingestion report
+uv run python -m itu_rag_asistan.index                  # embed and index into Qdrant
+
+docker compose up -d --build                            # API at http://localhost:8000/docs
+uv run streamlit run app/streamlit_app.py               # demo UI
 ```
 
-API örneği:
+Query the API:
 
-```powershell
-Invoke-RestMethod -Method Post -Uri http://localhost:8000/ask -ContentType "application/json" -Body '{"question": "Staj kaç iş günü olmalı?"}'
+```bash
+curl -X POST http://localhost:8000/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "Staj kaç iş günü olmalı?"}'
 ```
 
-Değerlendirme:
+Run the evaluation and tests:
 
-```powershell
-uv run python eval/run_eval.py --set dev --retrieval-only               # sadece arama (ücretsiz)
-uv run python eval/run_eval.py --set dev --faithfulness                 # doğruluk + sadakat + atıf
-uv run python eval/run_eval.py --set dev --search vector|bm25|hybrid|rerank
-uv run python eval/review_judge.py eval/results/<dosya>.json --n 20     # hakemi elle kontrol
-uv run pytest -v                                                        # birim testleri
+```bash
+uv run python eval/run_eval.py --set dev --retrieval-only     # retrieval metrics only (no LLM cost)
+uv run python eval/run_eval.py --set dev --faithfulness       # accuracy + faithfulness + citations
+uv run python eval/run_eval.py --set dev --search bm25        # vector | bm25 | hybrid | rerank
+uv run python eval/review_judge.py eval/results/<file>.json --n 20   # manual judge review
+uv run pytest -v
 ```
 
-Her çalıştırma `eval/results/` altına konfigürasyonu (model, hakem, arama modu, chunking, top-k) ve soru bazında sonuçları içeren bir JSON yazar.
+## Repository structure
 
-## Sonraki adımlar
+```
+src/itu_rag_asistan/   ingestion, chunking, validation, retrieval, generation, API
+app/                   Streamlit demo
+eval/                  test set, evaluation runner, judge review, verification sheets
+eval/results/          JSON output of every experiment reported above
+tests/                 unit tests (chunking, BM25/RRF, metrics, validation)
+docs/                  figures
+Dockerfile, docker-compose.yml, .github/workflows/ci.yml
+```
 
-- Çok kaynaklı sorular için **query decomposition** (kalan 3 hatanın ortak sebebi).
-- Farklı bir model ailesinden hakem (ör. Claude veya açık kaynak bir model) ile yanlılık kontrolü.
-- BM25 için morfolojik analiz (Zemberek) ile 5 harflik kökün karşılaştırması.
-- Reranker'ın GPU'da ölçülmesi.
+## Future work
+
+- Query decomposition for multi-source questions, the shared cause of the remaining failures.
+- A judge from a different model family, to check for same-family bias.
+- Morphological analysis (Zemberek) compared with prefix stemming in BM25.
+- Reranker latency on GPU.
+
+---
+
+Built by **Furkan Efeoğlu**, Istanbul Technical University. The regulation documents belong to Istanbul Technical University and are used here for research and educational purposes.

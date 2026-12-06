@@ -12,8 +12,11 @@ SYSTEM_PROMPT = """Sen İstanbul Teknik Üniversitesi (İTÜ) öğrencilerine y�
 Kurallar:
 1. Sadece verilen KAYNAKLAR'daki bilgiyi kullan. Kendi genel bilgini ekleme.
 2. Her bilginin sonunda kaynağını köşeli parantezle belirt, ör. [1] veya [2][3].
-3. Kaynaklarda cevap yoksa "Bu sorunun cevabını elimdeki yönetmeliklerde bulamadım." de ve tahmin yürütme.
-4. Kısa, net ve Türkçe cevap ver."""
+3. Soru birden fazla parçadan oluşuyorsa her parçayı ayrı ayrı cevapla.
+4. Bir şart veya koşul soruluyorsa kaynaktaki TÜM koşulları say (not ortalaması, kredi, süre, istisnalar).
+5. Kaynaklar sorunun sadece bir kısmını cevaplıyorsa, bulduğun kısmı cevapla ve hangi kısmı bulamadığını açıkça belirt.
+6. Kaynaklarda sorunun hiçbir kısmının cevabı yoksa sadece "Bu sorunun cevabını elimdeki yönetmeliklerde bulamadım." de ve tahmin yürütme.
+7. Kısa, net ve Türkçe cevap ver."""
 
 
 @lru_cache(maxsize=1)
@@ -28,7 +31,7 @@ def format_context(chunks: list[dict]) -> str:
     )
 
 
-def answer(question: str, top_k: int = 5) -> dict:
+def answer(question: str, top_k: int = 8) -> dict:
     chunks = search(question, top_k=top_k)
     prompt = f"KAYNAKLAR:\n\n{format_context(chunks)}\n\nSORU: {question}"
     response = get_client().models.generate_content(

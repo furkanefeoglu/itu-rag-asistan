@@ -53,7 +53,9 @@ uv run python eval/run_eval.py --retrieval-only --tag x  # sadece arama, LLM mal
 | Deney | Chunking | Arama | hit@1 | hit@5 | MRR | Doğruluk | Doğrudan | Çok kaynaklı | Cevapsız |
 |---|---|---|---|---|---|---|---|---|---|
 | baseline | sabit 1500 / 200 | vektör (bge-m3), top-5 | 54.3% | 77.1% | 0.637 | 68.3% (28/41) | 72% (18/25) | 40% (4/10) | 100% (6/6) |
-| article | madde bazlı + başlık | vektör (bge-m3), top-5 | 68.6% | 100% | 0.803 | **85.4% (35/41)** | **96% (24/25)** | 50% (5/10) | 100% (6/6) |
+| article | madde bazlı + başlık | vektör (bge-m3), top-5 | 68.6% | 100% | 0.803 | 85.4% (35/41) | 96% (24/25) | 50% (5/10) | 100% (6/6) |
+| article_k8_prompt2 | madde bazlı + başlık | vektör, top-8, yeni prompt | 68.6% | 100% | 0.803 | 85.4% (35/41) | 96% (24/25) | 50% (5/10) | 100% (6/6) |
+| article_v2_k8 | madde + fıkra sınırında bölme | vektör, top-8, yeni prompt | 65.7% | 100% | 0.775 | **90.2% (37/41)** | 96% (24/25) | **70% (7/10)** | 100% (6/6) |
 
 **Sadece arama (`--retrieval-only`)**
 
@@ -63,6 +65,8 @@ uv run python eval/run_eval.py --retrieval-only --tag x  # sadece arama, LLM mal
 |---|---|---|---|---|---|---|---|
 | fixed_v2 | sabit 1500 / 200 | vektör, top-5 | 54.3% | 80.0% | 0.642 | 66.9% | 30% |
 | article | madde bazlı + başlık | vektör, top-5 | **68.6%** | **100%** | **0.803** | **91.7%** | **60%** |
+
+Not: article_v2_k8 öncesinde q029'un beklenen cevabı düzeltildi (soru öğrencinin sıralamasını vermediği için kesin "Hayır" yanlıştı).
 
 `fixed_v2`, baseline'ın düzeltilmiş test seti (q022 sayfa bilgisi) ve yeni metriklerle tekrarıdır.
 

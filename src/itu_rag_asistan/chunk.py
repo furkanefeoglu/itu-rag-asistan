@@ -3,6 +3,7 @@
 İki mod var:
   fixed   : her sayfayı ~1500 karakterlik, 200 örtüşmeli parçalara böler (baseline)
   article : her "MADDE N" ayrı parça olur; madde sayfa sınırını aşsa da bölünmez.
+            Çok uzun maddeler fıkra ("(1)", "(2)") sınırlarından bölünür.
             Madde içermeyen belgeler fixed moduna düşer.
 
 Kullanım:
@@ -19,7 +20,7 @@ OUT_FILE = ROOT / "data" / "processed" / "chunks.jsonl"
 
 CHUNK_SIZE = 1500    # karakter (fixed mod)
 OVERLAP = 200        # karakter (fixed mod)
-MAX_ARTICLE = 2500   # bundan uzun maddeler alt parçalara bölünür
+MAX_ARTICLE = 2500   # bundan uzun maddeler fıkra sınırlarından alt parçalara bölünür
 
 # Her parçanın başına eklenecek okunabilir belge adları
 DOC_TITLES = {
@@ -37,6 +38,8 @@ DOC_TITLES = {
 
 # Satır başında "MADDE 12 –", "Madde 3-" gibi madde başlangıçları
 ARTICLE_RE = re.compile(r"^\s*(?:MADDE|Madde)\s*(\d+)\s*[-–]", re.MULTILINE)
+# Madde içindeki "(1)", "(2)" fıkra başlangıçları (satır başında)
+PARAGRAPH_RE = re.compile(r"\n(?=\(\d+\))")
 
 
 def split_text(text: str, size: int = CHUNK_SIZE, overlap: int = OVERLAP) -> list[str]:
@@ -50,6 +53,29 @@ def split_text(text: str, size: int = CHUNK_SIZE, overlap: int = OVERLAP) -> lis
     if current:
         chunks.append(current)
     return chunks
+
+
+def split_article(body: str, max_size: int = MAX_ARTICLE) -> list[str]:
+    """Uzun bir maddeyi fıkra sınırlarından ("(1)", "(2)"...) böler, fıkraları bölmeden paketler.
+    Tek başına çok uzun olan fıkra satır bazlı bölünür."""
+    if len(body) <= max_size:
+        return [body]
+    parts, current = [], ""
+    for para in PARAGRAPH_RE.split(body):
+        if len(para) > max_size:
+            if current:
+                parts.append(current)
+                current = ""
+            parts += split_text(para)
+            continue
+        if current and len(current) + len(para) + 1 > max_size:
+            parts.append(current)
+            current = para
+        else:
+            current = f"{current}\n{para}" if current else para
+    if current:
+        parts.append(current)
+    return parts
 
 
 def fixed_chunks(doc_pages: list[dict]) -> list[dict]:
@@ -123,7 +149,7 @@ def article_chunks(doc_pages: list[dict]) -> list[dict]:
         end = starts[i + 1][0] if i + 1 < len(starts) else len(full)
         body = full[start:end].strip()
         header = f"{doc_title} - Madde {num}" + (f" ({title})" if title else "")
-        parts = [body] if len(body) <= MAX_ARTICLE else split_text(body)
+        parts = split_article(body)
         cursor = start
         for j, part in enumerate(parts):
             # Alt parçanın belgedeki gerçek yerini bul ki sayfa aralığı doğru olsun

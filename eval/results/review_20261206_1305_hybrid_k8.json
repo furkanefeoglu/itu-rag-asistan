@@ -1,0 +1,105 @@
+{
+  "agreement": 0.95,
+  "reviews": [
+    {
+      "id": "q041",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q008",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q002",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q018",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q016",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q015",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q009",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q007",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q006",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q028",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q039",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q001",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q003",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q034",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q040",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q017",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q020",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q030",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q038",
+      "hakem": true,
+      "insan": true
+    },
+    {
+      "id": "q032",
+      "hakem": false,
+      "insan": true
+    }
+  ]
+}

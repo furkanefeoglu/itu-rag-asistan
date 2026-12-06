@@ -27,3 +27,12 @@ def test_coverage_for_multi_source_question():
 
 def test_no_answer_questions_have_no_coverage():
     assert run_eval.coverage([], {"tur": "cevapsiz", "kaynak_belge": "-", "sayfa": "-"}) is None
+
+
+def test_ndcg_rewards_relevant_chunk_at_top():
+    row = {"tur": "dogrudan", "kaynak_belge": "a.pdf", "sayfa": "4"}
+    top = [chunk("a.pdf", 4), chunk("x.pdf", 1)]
+    bottom = [chunk("x.pdf", 1), chunk("a.pdf", 4)]
+    assert run_eval.ndcg(top, row) == 1.0
+    assert 0 < run_eval.ndcg(bottom, row) < 1.0
+    assert run_eval.ndcg([chunk("x.pdf", 1)], row) == 0.0

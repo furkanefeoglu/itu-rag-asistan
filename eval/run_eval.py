@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+import math
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -47,9 +48,11 @@ def with_retry(fn, *args, tries=5, **kwargs):
             time.sleep(wait)
 
 
-def judge(question: str, expected: str, actual: str) -> dict:
+def judge(question: str, expected: str, actual: str, model: str) -> dict:
+    """Cevabı beklenen cevapla karşılaştırır. Hakem, cevabı üreten modelden farklı olmalı
+    (aynı model kendi cevabına karşı daha hoşgörülü olabilir)."""
     response = get_client().models.generate_content(
-        model=config.LLM_MODEL,
+        model=model,
         contents=JUDGE_PROMPT.format(question=question, expected=expected, actual=actual),
         config=types.GenerateContentConfig(temperature=0, response_mime_type="application/json"),
     )
@@ -86,6 +89,23 @@ def coverage(sources: list[dict], row: dict) -> float | None:
     return found / len(pages)
 
 
+def ndcg(sources: list[dict], row: dict) -> float | None:
+    """nDCG@k: doğru sayfalar listenin ne kadar üstünde? Her beklenen sayfa bir kez puan alır."""
+    if row["tur"] == "cevapsiz":
+        return None
+    docs = row["kaynak_belge"].split(";")
+    remaining = {int(p) for p in row["sayfa"].split(";")}
+    n_gold = len(remaining)
+    dcg = 0.0
+    for rank, s in enumerate(sources, start=1):
+        found = {p for p in remaining if any(covers(s, d, p) for d in docs)}
+        if found:
+            dcg += 1 / math.log2(rank + 1)
+            remaining -= found
+    ideal = sum(1 / math.log2(r + 1) for r in range(1, min(n_gold, len(sources)) + 1))
+    return dcg / ideal if ideal else 0.0
+
+
 def label(chunk: dict) -> str:
     end = chunk.get("page_end", chunk["page"])
     pages = f"s.{chunk['page']}" if end == chunk["page"] else f"s.{chunk['page']}-{end}"
@@ -100,9 +120,16 @@ def summarize(results: list[dict], top_k: int) -> dict:
         "hit@1": sum(r["hit_rank"] == 1 for r in answerable) / n,
         f"hit@{top_k}": sum(r["hit_rank"] is not None for r in answerable) / n,
         "mrr": sum(1 / r["hit_rank"] for r in answerable if r["hit_rank"]) / n,
-        "kapsama": sum(r["kapsama"] for r in answerable) / n,
-        "tam_kapsama_cok_kaynakli": sum(r["kapsama"] == 1 for r in multi) / len(multi),
+        "kapsama": sum(r["kapsama"] for r in answerable) / n,  # = recall@k (beklenen sayfa bazında)
+        f"ndcg@{top_k}": sum(r["ndcg"] for r in answerable) / n,
     }
+    if multi:
+        summary["tam_kapsama_cok_kaynakli"] = sum(r["kapsama"] == 1 for r in multi) / len(multi)
+    for key in ("retrieval_ms", "generation_ms"):
+        values = sorted(r[key] for r in results if key in r)
+        if values:
+            summary[f"{key}_ort"] = sum(values) / len(values)
+            summary[f"{key}_p95"] = values[int(0.95 * (len(values) - 1))]
     if "dogru" in results[0]:
         summary["dogruluk"] = sum(r["dogru"] for r in results) / len(results)
         for tur in ("dogrudan", "cok_kaynakli", "cevapsiz"):
@@ -115,21 +142,26 @@ def summarize(results: list[dict], top_k: int) -> dict:
 def evaluate(row: dict, args) -> tuple[dict, list[dict]]:
     """Tek bir soruyu çalıştırır: arama (+ cevap ve hakem). Paralel iş parçacıklarında çağrılır."""
     if args.retrieval_only:
+        t0 = time.perf_counter()
         sources, generated = search(row["soru"], top_k=args.top_k, mode=args.search), None
+        timing = {"retrieval_ms": int((time.perf_counter() - t0) * 1000)}
     else:
         result = with_retry(answer, row["soru"], top_k=args.top_k, mode=args.search)
         sources, generated = result["sources"], result["answer"]
+        timing = {"retrieval_ms": result["retrieval_ms"], "generation_ms": result["generation_ms"]}
 
     expected = expected_locations(row)
     record = {
         "id": row["id"], "tur": row["tur"], "zorluk": row["zorluk"], "soru": row["soru"],
         "hit_rank": first_hit_rank(sources, expected) if expected else None,
         "kapsama": coverage(sources, row),
+        "ndcg": ndcg(sources, row),
         "retrieved": [label(s) for s in sources],
         "answer": generated,
+        **timing,
     }
     if not args.retrieval_only:
-        verdict = with_retry(judge, row["soru"], row["beklenen_cevap"], generated)
+        verdict = with_retry(judge, row["soru"], row["beklenen_cevap"], generated, args.judge_model)
         record["dogru"] = bool(verdict.get("dogru"))
         record["gerekce"] = verdict.get("gerekce", "")
     return record, sources
@@ -139,17 +171,25 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--retrieval-only", action="store_true", help="LLM çağırmadan sadece aramayı ölç")
     parser.add_argument("--top-k", type=int, default=8)
-    parser.add_argument("--search", choices=["vector", "bm25", "hybrid"], default=config.SEARCH_MODE,
+    parser.add_argument("--search", choices=["vector", "bm25", "hybrid", "rerank"], default=config.SEARCH_MODE,
                         help="Arama modu (varsayılan: config.SEARCH_MODE)")
     parser.add_argument("--tag", default="baseline", help="Sonuç dosyasının adına eklenecek etiket")
     parser.add_argument("--workers", type=int, default=8, help="Aynı anda kaç soru işlensin (1 = sırayla)")
+    parser.add_argument("--set", choices=["dev", "holdout", "all"], default="dev",
+                        help="dev: geliştirmede kullanılan sorular, holdout: sadece final ölçüm için")
+    parser.add_argument("--judge-model", default=config.JUDGE_MODEL, help="Hakem model (cevap modelinden farklı olmalı)")
     args = parser.parse_args()
 
     with QUESTIONS_FILE.open(encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
+    if args.set != "all":
+        rows = [r for r in rows if r.get("set", "dev") == args.set]
+    if args.set == "holdout":
+        print("UYARI: holdout seti sadece final ölçüm içindir. Sonuca bakıp ayar yapma!")
+    print(f"{len(rows)} soru ({args.set})")
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    partial = RESULTS_DIR / f"partial_{args.tag}{'_ret' if args.retrieval_only else ''}.jsonl"
+    partial = RESULTS_DIR / f"partial_{args.tag}_{args.set}{'_ret' if args.retrieval_only else ''}.jsonl"
     done = {}
     if partial.exists():
         done = {r["id"]: r for r in map(json.loads, partial.open(encoding="utf-8"))}
@@ -180,11 +220,14 @@ def main() -> None:
 
     summary = summarize(results, args.top_k)
     chunking = last_sources[0].get("chunking", "fixed") if last_sources else "?"
-    out = RESULTS_DIR / f"{datetime.now():%Y%m%d_%H%M}_{args.tag}.json"
+    out = RESULTS_DIR / f"{datetime.now():%Y%m%d_%H%M}_{args.tag}_{args.set}.json"
     out.write_text(json.dumps({
         "tag": args.tag,
         "config": {
+            "set": args.set,
+            "n": len(rows),
             "llm": None if args.retrieval_only else config.LLM_MODEL,
+            "judge": None if args.retrieval_only else args.judge_model,
             "embed": config.EMBED_MODEL,
             "top_k": args.top_k,
             "search": args.search,
@@ -196,7 +239,12 @@ def main() -> None:
 
     print("\n=== ÖZET ===")
     for k, v in summary.items():
-        print(f"{k:26} {v:.3f}" if k == "mrr" else f"{k:26} {v:.1%}")
+        if k.endswith(("_ort", "_p95")):
+            print(f"{k:26} {v:.0f} ms")
+        elif k == "mrr" or k.startswith("ndcg"):
+            print(f"{k:26} {v:.3f}")
+        else:
+            print(f"{k:26} {v:.1%}")
     print(f"\nDetaylar: {out}")
     partial.unlink()
 

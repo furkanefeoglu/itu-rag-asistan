@@ -4,6 +4,7 @@
   vector : bge-m3 embedding ile anlamsal arama (Qdrant)
   bm25   : kelime eşleşmesine dayalı klasik arama (chunks.jsonl üzerinden, bellekte)
   hybrid : ikisinin sonuçlarını Reciprocal Rank Fusion (RRF) ile birleştirir
+  rerank : hybrid'in ilk RERANK_CANDIDATES adayını cross-encoder (bge-reranker-v2-m3) ile yeniden sıralar
 
 Kullanım:
   uv run python -m itu_rag_asistan.retrieve --mode hybrid "P2 kuru yeterlik sinavi"
@@ -27,6 +28,7 @@ CHUNKS_FILE = ROOT / "data" / "processed" / "chunks.jsonl"
 CANDIDATES = 30  # her yöntemden RRF'ye girecek aday sayısı
 RRF_K = 60       # RRF sabiti: büyük değer = sıralamadaki farklar daha yumuşak etkiler
 STEM_LEN = 5     # Türkçe için basit kök bulma: kelimenin ilk 5 harfi
+RERANK_CANDIDATES = 20  # reranker'a gidecek aday sayısı (fazlası CPU'da yavaşlatır)
 
 # Türkçe karakterleri ASCII'ye indir: "başvurusu" ve "basvurusu" aynı kelime olsun
 TR_FOLD = str.maketrans("çğıöşüâîûÇĞIİÖŞÜ", "cgiosuaiucgiiosu")
@@ -74,6 +76,22 @@ def load_bm25() -> tuple[list[dict], BM25]:
 
 
 @lru_cache(maxsize=1)
+def get_reranker():
+    """Cross-encoder: soru ve parçayı BİRLİKTE okuyup ilgi puanı verir.
+    Embedding'den (ikisini ayrı ayrı vektöre çevirme) daha isabetli ama çok daha yavaş,
+    bu yüzden sadece ilk adaylara uygulanır."""
+    from sentence_transformers import CrossEncoder
+
+    return CrossEncoder(config.RERANK_MODEL, max_length=512)
+
+
+def rerank(query: str, candidates: list[dict], top_k: int) -> list[dict]:
+    scores = get_reranker().predict([(query, c["text"]) for c in candidates])
+    ranked = sorted(zip(candidates, scores), key=lambda x: x[1], reverse=True)[:top_k]
+    return [{**c, "score": float(s)} for c, s in ranked]
+
+
+@lru_cache(maxsize=1)
 def get_client() -> QdrantClient:
     return QdrantClient(url=config.QDRANT_URL)
 
@@ -111,13 +129,16 @@ def search(query: str, top_k: int = 8, mode: str | None = None) -> list[dict]:
         return bm25_search(query, top_k)
     if mode == "hybrid":
         return rrf([vector_search(query, CANDIDATES), bm25_search(query, CANDIDATES)], top_k)
+    if mode == "rerank":
+        candidates = rrf([vector_search(query, CANDIDATES), bm25_search(query, CANDIDATES)], RERANK_CANDIDATES)
+        return rerank(query, candidates, top_k)
     raise ValueError(f"Bilinmeyen arama modu: {mode}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("query", nargs="*", default=["Staj kaç iş günü olmalı?"])
-    parser.add_argument("--mode", choices=["vector", "bm25", "hybrid"], default=None)
+    parser.add_argument("--mode", choices=["vector", "bm25", "hybrid", "rerank"], default=None)
     parser.add_argument("--top-k", type=int, default=8)
     args = parser.parse_args()
     query = " ".join(args.query)

@@ -4,8 +4,8 @@ Ana model meşgulse (503) veya dakikalık limite takılırsa (429) önce kısa b
 tekrar dener, yine olmazsa yedek modele (LLM_FALLBACK_MODEL) geçer.
 """
 import sys
+import threading
 import time
-from functools import lru_cache
 
 from google import genai
 from google.genai import errors, types
@@ -27,9 +27,19 @@ RETRYABLE = (429, 503)  # 429 = çok fazla istek, 503 = model meşgul
 TRIES_PER_MODEL = 2
 
 
-@lru_cache(maxsize=1)
+_client: genai.Client | None = None
+_client_lock = threading.Lock()
+
+
 def get_client() -> genai.Client:
-    return genai.Client(api_key=config.GEMINI_API_KEY)
+    """Tek bir Gemini istemcisi oluşturup paylaşır.
+    Kilit şart: paralel iş parçacıkları aynı anda ilk kez çağırırsa birden fazla istemci oluşur,
+    fazladan olanlar çöpe atılınca bağlantılarını kapatır ve 'client has been closed' hatası çıkar."""
+    global _client
+    with _client_lock:
+        if _client is None:
+            _client = genai.Client(api_key=config.GEMINI_API_KEY)
+    return _client
 
 
 def format_context(chunks: list[dict]) -> str:
@@ -71,10 +81,16 @@ def generate(prompt: str) -> tuple[str, str]:
 
 
 def answer(question: str, top_k: int = 8, mode: str | None = None) -> dict:
+    t0 = time.perf_counter()
     chunks = search(question, top_k=top_k, mode=mode)
+    t1 = time.perf_counter()
     prompt = f"KAYNAKLAR:\n\n{format_context(chunks)}\n\nSORU: {question}"
     text, model = generate(prompt)
-    return {"question": question, "answer": text, "sources": chunks, "model": model}
+    t2 = time.perf_counter()
+    return {
+        "question": question, "answer": text, "sources": chunks, "model": model,
+        "retrieval_ms": int((t1 - t0) * 1000), "generation_ms": int((t2 - t1) * 1000),
+    }
 
 
 if __name__ == "__main__":

@@ -1,5 +1,7 @@
 # İTÜ RAG Asistanı
 
+[![CI](https://github.com/furkanefeoglu/itu-rag-asistan/actions/workflows/ci.yml/badge.svg)](https://github.com/furkanefeoglu/itu-rag-asistan/actions/workflows/ci.yml)
+
 İTÜ lisans yönetmelikleri (10 belge, 106 sayfa) üzerinde Türkçe soru cevaplayan, cevabını kaynak göstererek veren bir RAG (Retrieval-Augmented Generation) sistemi.
 
 **Stack:** BAAI/bge-m3 embedding · BM25 (kendi yazımımız) · Qdrant · Gemini (yedek modelli) · FastAPI · Docker Compose · Streamlit · uv
@@ -39,6 +41,14 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8000/ask -ContentType "appl
 ```
 
 Cevapta `answer`, `model`, `sources` (belge, sayfa aralığı, metin) ve `latency_ms` döner.
+
+### Testler
+
+```powershell
+uv run pytest -v
+```
+
+Chunking (madde/fıkra bölme, sayfa aralığı), Türkçe tokenizer, BM25, RRF ve değerlendirme metrikleri için birim testleri. Her push'ta GitHub Actions'ta çalışır.
 
 ### Demo arayüzü
 

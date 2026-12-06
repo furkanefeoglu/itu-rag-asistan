@@ -62,20 +62,44 @@ def expected_locations(row: dict) -> set[tuple[str, int]]:
     return {(d, p) for d in docs for p in pages}
 
 
+def covers(chunk: dict, doc: str, page: int) -> bool:
+    """Parça bu belgenin bu sayfasını içeriyor mu? (madde parçaları birden fazla sayfaya yayılabilir)"""
+    return chunk["source"] == doc and chunk["page"] <= page <= chunk.get("page_end", chunk["page"])
+
+
 def first_hit_rank(sources: list[dict], expected: set) -> int | None:
     for rank, s in enumerate(sources, start=1):
-        if (s["source"], s["page"]) in expected:
+        if any(covers(s, d, p) for d, p in expected):
             return rank
     return None
 
 
+def coverage(sources: list[dict], row: dict) -> float | None:
+    """Beklenen sayfaların ne kadarı getirildi? Çok kaynaklı sorularda hit@k'dan daha anlamlı."""
+    if row["tur"] == "cevapsiz":
+        return None
+    docs = row["kaynak_belge"].split(";")
+    pages = [int(p) for p in row["sayfa"].split(";")]
+    found = sum(any(covers(s, d, p) for s in sources for d in docs) for p in pages)
+    return found / len(pages)
+
+
+def label(chunk: dict) -> str:
+    end = chunk.get("page_end", chunk["page"])
+    pages = f"s.{chunk['page']}" if end == chunk["page"] else f"s.{chunk['page']}-{end}"
+    return f"{chunk['source']} {pages}"
+
+
 def summarize(results: list[dict], top_k: int) -> dict:
     answerable = [r for r in results if r["tur"] != "cevapsiz"]
+    multi = [r for r in answerable if r["tur"] == "cok_kaynakli"]
     n = len(answerable)
     summary = {
         "hit@1": sum(r["hit_rank"] == 1 for r in answerable) / n,
         f"hit@{top_k}": sum(r["hit_rank"] is not None for r in answerable) / n,
         "mrr": sum(1 / r["hit_rank"] for r in answerable if r["hit_rank"]) / n,
+        "kapsama": sum(r["kapsama"] for r in answerable) / n,
+        "tam_kapsama_cok_kaynakli": sum(r["kapsama"] == 1 for r in multi) / len(multi),
     }
     if "dogru" in results[0]:
         summary["dogruluk"] = sum(r["dogru"] for r in results) / len(results)
@@ -103,6 +127,7 @@ def main() -> None:
         done = {r["id"]: r for r in map(json.loads, partial.open(encoding="utf-8"))}
         print(f"{len(done)} soru önceki çalıştırmadan alındı.")
     results = []
+    last_sources = []  # indeksteki chunk modunu sonuç dosyasına yazmak için
     for i, row in enumerate(rows, start=1):
         if row["id"] in done:
             results.append(done[row["id"]])
@@ -114,11 +139,13 @@ def main() -> None:
             result = with_retry(answer, row["soru"], top_k=args.top_k)
             sources, generated = result["sources"], result["answer"]
 
+        last_sources = sources or last_sources
         expected = expected_locations(row)
         record = {
             "id": row["id"], "tur": row["tur"], "zorluk": row["zorluk"], "soru": row["soru"],
             "hit_rank": first_hit_rank(sources, expected) if expected else None,
-            "retrieved": [f"{s['source']} s.{s['page']}" for s in sources],
+            "kapsama": coverage(sources, row),
+            "retrieved": [label(s) for s in sources],
             "answer": generated,
         }
         if not args.retrieval_only:
@@ -131,18 +158,23 @@ def main() -> None:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
     summary = summarize(results, args.top_k)
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    chunking = last_sources[0].get("chunking", "fixed") if last_sources else "?"
     out = RESULTS_DIR / f"{datetime.now():%Y%m%d_%H%M}_{args.tag}.json"
     out.write_text(json.dumps({
         "tag": args.tag,
-        "config": {"llm": config.LLM_MODEL, "embed": config.EMBED_MODEL, "top_k": args.top_k},
+        "config": {
+            "llm": None if args.retrieval_only else config.LLM_MODEL,
+            "embed": config.EMBED_MODEL,
+            "top_k": args.top_k,
+            "chunking": chunking,
+        },
         "summary": summary,
         "results": results,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print("\n=== ÖZET ===")
     for k, v in summary.items():
-        print(f"{k:25} {v:.3f}" if k == "mrr" else f"{k:25} {v:.1%}")
+        print(f"{k:26} {v:.3f}" if k == "mrr" else f"{k:26} {v:.1%}")
     print(f"\nDetaylar: {out}")
     partial.unlink()
 

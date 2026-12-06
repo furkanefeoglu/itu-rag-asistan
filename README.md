@@ -48,9 +48,22 @@ uv run python eval/run_eval.py --retrieval-only --tag x  # sadece arama, LLM mal
 
 ### Sonuçlar
 
+**Tam değerlendirme (arama + cevap)**
+
 | Deney | Chunking | Arama | hit@1 | hit@5 | MRR | Doğruluk | Doğrudan | Çok kaynaklı | Cevapsız |
 |---|---|---|---|---|---|---|---|---|---|
 | baseline | sabit 1500 / 200 | vektör (bge-m3), top-5 | 54.3% | 77.1% | 0.637 | 68.3% (28/41) | 72% (18/25) | 40% (4/10) | 100% (6/6) |
+
+**Sadece arama (`--retrieval-only`)**
+
+*Kapsama:* beklenen sayfaların ne kadarı ilk 5'te geldi. *Tam kapsama:* çok kaynaklı sorularda gereken sayfaların hepsi geldi mi?
+
+| Deney | Chunking | Arama | hit@1 | hit@5 | MRR | Kapsama | Tam kapsama (çok kaynaklı) |
+|---|---|---|---|---|---|---|---|
+| fixed_v2 | sabit 1500 / 200 | vektör, top-5 | 54.3% | 80.0% | 0.642 | 66.9% | 30% |
+| article | madde bazlı + başlık | vektör, top-5 | **68.6%** | **100%** | **0.803** | **91.7%** | **60%** |
+
+`fixed_v2`, baseline'ın düzeltilmiş test seti (q022 sayfa bilgisi) ve yeni metriklerle tekrarıdır.
 
 ### Hata analizi (baseline)
 
@@ -61,7 +74,7 @@ uv run python eval/run_eval.py --retrieval-only --tag x  # sadece arama, LLM mal
 
 ### Sonraki adımlar
 
-- Madde bazlı chunking (her "Madde N" ayrı parça)
+- ~~Madde bazlı chunking~~ (yapıldı: hit@5 %80 → %100)
 - Hibrit arama: BM25 + vektör, RRF ile birleştirme
 - Reranker (bge-reranker-v2-m3)
 - Çok kaynaklı sorular için tüm gold sayfaları ölçen bir kapsama (coverage) metriği

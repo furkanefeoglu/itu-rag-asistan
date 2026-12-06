@@ -53,6 +53,7 @@ uv run python eval/run_eval.py --retrieval-only --tag x  # sadece arama, LLM mal
 | Deney | Chunking | Arama | hit@1 | hit@5 | MRR | Doğruluk | Doğrudan | Çok kaynaklı | Cevapsız |
 |---|---|---|---|---|---|---|---|---|---|
 | baseline | sabit 1500 / 200 | vektör (bge-m3), top-5 | 54.3% | 77.1% | 0.637 | 68.3% (28/41) | 72% (18/25) | 40% (4/10) | 100% (6/6) |
+| article | madde bazlı + başlık | vektör (bge-m3), top-5 | 68.6% | 100% | 0.803 | **85.4% (35/41)** | **96% (24/25)** | 50% (5/10) | 100% (6/6) |
 
 **Sadece arama (`--retrieval-only`)**
 

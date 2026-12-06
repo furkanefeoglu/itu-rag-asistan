@@ -55,7 +55,8 @@ uv run python eval/run_eval.py --retrieval-only --tag x  # sadece arama, LLM mal
 | baseline | sabit 1500 / 200 | vektör (bge-m3), top-5 | 54.3% | 77.1% | 0.637 | 68.3% (28/41) | 72% (18/25) | 40% (4/10) | 100% (6/6) |
 | article | madde bazlı + başlık | vektör (bge-m3), top-5 | 68.6% | 100% | 0.803 | 85.4% (35/41) | 96% (24/25) | 50% (5/10) | 100% (6/6) |
 | article_k8_prompt2 | madde bazlı + başlık | vektör, top-8, yeni prompt | 68.6% | 100% | 0.803 | 85.4% (35/41) | 96% (24/25) | 50% (5/10) | 100% (6/6) |
-| article_v2_k8 | madde + fıkra sınırında bölme | vektör, top-8, yeni prompt | 65.7% | 100% | 0.775 | **90.2% (37/41)** | 96% (24/25) | **70% (7/10)** | 100% (6/6) |
+| article_v2_k8 | madde + fıkra sınırında bölme | vektör, top-8, yeni prompt | 65.7% | 100% | 0.775 | 90.2% (37/41) | 96% (24/25) | 70% (7/10) | 100% (6/6) |
+| **hybrid_k8** | madde + fıkra sınırında bölme | **hibrit (BM25 + vektör, RRF)**, top-8 | **80.0%** | 100% | **0.881** | **92.7% (38/41)** | **100% (25/25)** | 70% (7/10) | 100% (6/6) |
 
 **Sadece arama (`--retrieval-only`)**
 
@@ -64,7 +65,10 @@ uv run python eval/run_eval.py --retrieval-only --tag x  # sadece arama, LLM mal
 | Deney | Chunking | Arama | hit@1 | hit@5 | MRR | Kapsama | Tam kapsama (çok kaynaklı) |
 |---|---|---|---|---|---|---|---|
 | fixed_v2 | sabit 1500 / 200 | vektör, top-5 | 54.3% | 80.0% | 0.642 | 66.9% | 30% |
-| article | madde bazlı + başlık | vektör, top-5 | **68.6%** | **100%** | **0.803** | **91.7%** | **60%** |
+| article | madde bazlı + başlık | vektör, top-5 | 68.6% | 100% | 0.803 | 91.7% | 60% |
+| vector_k8 | madde + fıkra | vektör, top-8 | 65.7% | 100% | 0.775 | 94.0% | 70% |
+| bm25_k8 | madde + fıkra | BM25, top-8 | 77.1% | 97.1% | 0.862 | 92.6% | 70% |
+| **hybrid_k8** | madde + fıkra | **BM25 + vektör (RRF)**, top-8 | **80.0%** | **100%** | **0.881** | **96.2%** | 70% |
 
 Not: article_v2_k8 öncesinde q029'un beklenen cevabı düzeltildi (soru öğrencinin sıralamasını vermediği için kesin "Hayır" yanlıştı).
 
@@ -80,6 +84,7 @@ Not: article_v2_k8 öncesinde q029'un beklenen cevabı düzeltildi (soru öğren
 ### Sonraki adımlar
 
 - ~~Madde bazlı chunking~~ (yapıldı: hit@5 %80 → %100)
-- Hibrit arama: BM25 + vektör, RRF ile birleştirme
+- ~~Hibrit arama: BM25 + vektör, RRF ile birleştirme~~ (yapıldı: hit@1 %65.7 → %80, doğruluk %92.7). BM25 harici paket olmadan yazıldı; Türkçe için ASCII'ye indirme + 5 harflik kök kullanılıyor.
 - Reranker (bge-reranker-v2-m3)
-- Çok kaynaklı sorular için tüm gold sayfaları ölçen bir kapsama (coverage) metriği
+- ~~Çok kaynaklı sorular için kapsama metriği~~ (yapıldı)
+- Çok kaynaklı sorular için soru ayrıştırma (query decomposition)

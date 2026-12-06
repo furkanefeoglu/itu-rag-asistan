@@ -31,8 +31,8 @@ def format_context(chunks: list[dict]) -> str:
     )
 
 
-def answer(question: str, top_k: int = 8) -> dict:
-    chunks = search(question, top_k=top_k)
+def answer(question: str, top_k: int = 8, mode: str | None = None) -> dict:
+    chunks = search(question, top_k=top_k, mode=mode)
     prompt = f"KAYNAKLAR:\n\n{format_context(chunks)}\n\nSORU: {question}"
     response = get_client().models.generate_content(
         model=config.LLM_MODEL,

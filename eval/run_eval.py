@@ -2,7 +2,9 @@
 import argparse
 import csv
 import json
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
 
@@ -110,11 +112,37 @@ def summarize(results: list[dict], top_k: int) -> dict:
     return summary
 
 
+def evaluate(row: dict, args) -> tuple[dict, list[dict]]:
+    """Tek bir soruyu çalıştırır: arama (+ cevap ve hakem). Paralel iş parçacıklarında çağrılır."""
+    if args.retrieval_only:
+        sources, generated = search(row["soru"], top_k=args.top_k, mode=args.search), None
+    else:
+        result = with_retry(answer, row["soru"], top_k=args.top_k, mode=args.search)
+        sources, generated = result["sources"], result["answer"]
+
+    expected = expected_locations(row)
+    record = {
+        "id": row["id"], "tur": row["tur"], "zorluk": row["zorluk"], "soru": row["soru"],
+        "hit_rank": first_hit_rank(sources, expected) if expected else None,
+        "kapsama": coverage(sources, row),
+        "retrieved": [label(s) for s in sources],
+        "answer": generated,
+    }
+    if not args.retrieval_only:
+        verdict = with_retry(judge, row["soru"], row["beklenen_cevap"], generated)
+        record["dogru"] = bool(verdict.get("dogru"))
+        record["gerekce"] = verdict.get("gerekce", "")
+    return record, sources
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--retrieval-only", action="store_true", help="LLM çağırmadan sadece aramayı ölç")
-    parser.add_argument("--top-k", type=int, default=5)
+    parser.add_argument("--top-k", type=int, default=8)
+    parser.add_argument("--search", choices=["vector", "bm25", "hybrid"], default=config.SEARCH_MODE,
+                        help="Arama modu (varsayılan: config.SEARCH_MODE)")
     parser.add_argument("--tag", default="baseline", help="Sonuç dosyasının adına eklenecek etiket")
+    parser.add_argument("--workers", type=int, default=8, help="Aynı anda kaç soru işlensin (1 = sırayla)")
     args = parser.parse_args()
 
     with QUESTIONS_FILE.open(encoding="utf-8-sig") as f:
@@ -126,36 +154,29 @@ def main() -> None:
     if partial.exists():
         done = {r["id"]: r for r in map(json.loads, partial.open(encoding="utf-8"))}
         print(f"{len(done)} soru önceki çalıştırmadan alındı.")
-    results = []
-    last_sources = []  # indeksteki chunk modunu sonuç dosyasına yazmak için
-    for i, row in enumerate(rows, start=1):
-        if row["id"] in done:
-            results.append(done[row["id"]])
-            continue
-        print(f"[{i}/{len(rows)}] {row['id']}: {row['soru'][:60]}")
-        if args.retrieval_only:
-            sources, generated = search(row["soru"], top_k=args.top_k), None
-        else:
-            result = with_retry(answer, row["soru"], top_k=args.top_k)
-            sources, generated = result["sources"], result["answer"]
+    todo = [row for row in rows if row["id"] not in done]
 
-        last_sources = sources or last_sources
-        expected = expected_locations(row)
-        record = {
-            "id": row["id"], "tur": row["tur"], "zorluk": row["zorluk"], "soru": row["soru"],
-            "hit_rank": first_hit_rank(sources, expected) if expected else None,
-            "kapsama": coverage(sources, row),
-            "retrieved": [label(s) for s in sources],
-            "answer": generated,
-        }
-        if not args.retrieval_only:
-            verdict = with_retry(judge, row["soru"], row["beklenen_cevap"], generated)
-            record["dogru"] = bool(verdict.get("dogru"))
-            record["gerekce"] = verdict.get("gerekce", "")
-            print(f"   {'DOGRU' if record['dogru'] else 'YANLIS'}: {record['gerekce']}")
-        results.append(record)
-        with partial.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    # Modeli, BM25 indeksini ve Qdrant bağlantısını bir kez yükle; yoksa her iş parçacığı ayrı yüklemeye çalışır
+    last_sources = search("ısınma", top_k=1, mode=args.search)
+
+    start = time.time()
+    new_records = {}
+    lock = threading.Lock()  # partial dosyasına aynı anda iki iş parçacığı yazmasın
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        futures = {pool.submit(evaluate, row, args): row for row in todo}
+        for n, future in enumerate(as_completed(futures), start=1):
+            row = futures[future]
+            record, sources = future.result()
+            last_sources = sources or last_sources
+            new_records[row["id"]] = record
+            status = "" if args.retrieval_only else (" DOGRU" if record["dogru"] else " YANLIS")
+            print(f"[{n}/{len(todo)}] {row['id']}{status}: {row['soru'][:60]}")
+            with lock, partial.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    print(f"Süre: {time.time() - start:.0f} sn")
+
+    # Sonuçları test setindeki sırayla birleştir (paralelde bitiş sırası karışık olur)
+    results = [done.get(row["id"]) or new_records[row["id"]] for row in rows]
 
     summary = summarize(results, args.top_k)
     chunking = last_sources[0].get("chunking", "fixed") if last_sources else "?"
@@ -166,6 +187,7 @@ def main() -> None:
             "llm": None if args.retrieval_only else config.LLM_MODEL,
             "embed": config.EMBED_MODEL,
             "top_k": args.top_k,
+            "search": args.search,
             "chunking": chunking,
         },
         "summary": summary,

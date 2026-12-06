@@ -5,3 +5,25 @@ services:
       - "6333:6333"
     volumes:
       - ./qdrant_storage:/qdrant/storage
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file: .env                          # GEMINI_API_KEY, LLM_MODEL...
+    environment:
+      QDRANT_URL: http://qdrant:6333        # konteynerler arası ağda Qdrant'ın adresi
+    volumes:
+      - ./data/processed:/app/data/processed:ro   # BM25 için chunks.jsonl
+      - hf_cache:/models                          # bge-m3 modeli bir kez indirilip saklanır
+    depends_on:
+      - qdrant
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      start_period: 300s                    # ilk açılışta model indirme uzun sürebilir
+      retries: 3
+
+volumes:
+  hf_cache:

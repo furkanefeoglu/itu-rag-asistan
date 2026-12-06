@@ -14,13 +14,16 @@ if question:
     with st.spinner("Yönetmelikler taranıyor..."):
         try:
             result = answer(question)
-        except errors.ServerError:
-            st.error("Model şu anda çok yoğun, lütfen biraz sonra tekrar dene.")
+        except errors.APIError:
+            st.error("Dil modeli şu anda kullanılamıyor, lütfen biraz sonra tekrar dene.")
             st.stop()
 
     st.markdown(result["answer"])
+    st.caption(f"Model: {result['model']}")
 
     st.subheader("Kaynaklar")
     for i, c in enumerate(result["sources"], start=1):
-        with st.expander(f"[{i}] {c['source']} - s.{c['page']} (benzerlik {c['score']:.2f})"):
+        end = c.get("page_end", c["page"])
+        pages = f"s.{c['page']}" if end == c["page"] else f"s.{c['page']}-{end}"
+        with st.expander(f"[{i}] {c['source']} - {pages}"):
             st.text(c["text"])

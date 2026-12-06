@@ -2,25 +2,47 @@
 
 İTÜ lisans yönetmelikleri (10 belge, 106 sayfa) üzerinde Türkçe soru cevaplayan, cevabını kaynak göstererek veren bir RAG (Retrieval-Augmented Generation) sistemi.
 
-**Stack:** BAAI/bge-m3 embedding · Qdrant (Docker) · Gemini (cevap üretimi) · Streamlit arayüzü · uv
+**Stack:** BAAI/bge-m3 embedding · BM25 (kendi yazımımız) · Qdrant · Gemini (yedek modelli) · FastAPI · Docker Compose · Streamlit · uv
 
 ## Nasıl çalışır?
 
-1. `ingest.py` PDF'lerden metni çıkarır, sayfa başlık/altlıklarını temizler (`pages.jsonl`)
-2. `chunk.py` metni 1500 karakterlik, 200 karakter örtüşmeli parçalara böler (`chunks.jsonl`, 180 parça)
-3. `index.py` parçaları bge-m3 ile vektöre çevirip Qdrant'a yükler
-4. `retrieve.py` soruya en yakın 5 parçayı getirir
-5. `generate.py` Gemini'ye sadece bu kaynaklardan, `[n]` atıflı cevap verdirir; bilgi yoksa "bulamadım" der
+1. `ingest.py`: PDF'lerden metni çıkarır, sayfa başlık/altlıklarını temizler (`pages.jsonl`).
+2. `chunk.py`: Her yönetmelik maddesini ayrı parça yapar ve başına belge adı + madde başlığı ekler. Uzun maddeler fıkra sınırlarından bölünür (`chunks.jsonl`, 239 parça).
+3. `index.py`: Parçaları bge-m3 ile vektöre çevirip Qdrant'a yükler.
+4. `retrieve.py`: **Hibrit arama.** Vektör araması ve BM25'ten 30'ar aday alır, Reciprocal Rank Fusion ile birleştirip en iyi 8 parçayı döndürür. BM25 Türkçe için harfleri ASCII'ye indirir ve 5 harflik kök kullanır.
+5. `generate.py`: Gemini'ye sadece bu kaynaklardan, `[n]` atıflı cevap verdirir; bilgi yoksa "bulamadım" der. Model meşgulse (503/429) yedek modele geçer.
+6. `api.py`: FastAPI servisi (`GET /health`, `POST /ask`).
 
-## Kurulum
+## Çalıştırma
+
+### Docker ile (önerilen)
+
+```powershell
+# .env içine GEMINI_API_KEY=... ekle
+docker compose up -d --build      # Qdrant + API
+# http://localhost:8000/docs
+```
+
+İndeksi ilk kez oluşturmak için (Qdrant çalışırken):
 
 ```powershell
 uv sync
-docker compose up -d                      # Qdrant
-# .env içine GEMINI_API_KEY=... ekle
 uv run python -m itu_rag_asistan.ingest
-uv run python -m itu_rag_asistan.chunk
+uv run python -m itu_rag_asistan.chunk --mode article
 uv run python -m itu_rag_asistan.index
+```
+
+### API örneği
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8000/ask -ContentType "application/json" -Body '{"question": "Staj kaç iş günü olmalı?"}'
+```
+
+Cevapta `answer`, `model`, `sources` (belge, sayfa aralığı, metin) ve `latency_ms` döner.
+
+### Demo arayüzü
+
+```powershell
 uv run streamlit run app/streamlit_app.py
 ```
 
@@ -85,6 +107,7 @@ Not: article_v2_k8 öncesinde q029'un beklenen cevabı düzeltildi (soru öğren
 
 - ~~Madde bazlı chunking~~ (yapıldı: hit@5 %80 → %100)
 - ~~Hibrit arama: BM25 + vektör, RRF ile birleştirme~~ (yapıldı: hit@1 %65.7 → %80, doğruluk %92.7). BM25 harici paket olmadan yazıldı; Türkçe için ASCII'ye indirme + 5 harflik kök kullanılıyor.
+- ~~FastAPI servisi, Docker Compose, yedek model~~ (yapıldı)
 - Reranker (bge-reranker-v2-m3)
 - ~~Çok kaynaklı sorular için kapsama metriği~~ (yapıldı)
 - Çok kaynaklı sorular için soru ayrıştırma (query decomposition)

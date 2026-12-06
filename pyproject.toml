@@ -1,7 +1,7 @@
 [project]
 name = "itu-rag-asistan"
 version = "0.1.0"
-description = "Add your description here"
+description = "İTÜ yönetmelikleri üzerinde Türkçe, kaynak gösteren RAG asistanı"
 readme = "README.md"
 authors = [
     { name = "Furkan Efeoğlu", email = "efeoglu23@itu.edu.tr" }
@@ -24,3 +24,12 @@ itu-rag-asistan = "itu_rag_asistan:main"
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]
 build-backend = "uv_build"
+
+# torch'u CPU sürümünden kur: Linux'ta (Docker) varsayılan CUDA sürümü imajı ~5 GB büyütür
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

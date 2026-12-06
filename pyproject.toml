@@ -15,6 +15,7 @@ dependencies = [
     "qdrant-client>=1.20.0",
     "sentence-transformers>=6.3.0",
     "streamlit>=1.68.0",
+    "torch>=2.15.0",  # doğrudan bağımlılık olmalı ki [tool.uv.sources] CPU sürümünü seçebilsin
     "uvicorn>=0.55.0",
 ]
 

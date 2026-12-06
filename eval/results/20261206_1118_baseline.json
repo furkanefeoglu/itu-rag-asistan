@@ -1,0 +1,716 @@
+{
+  "tag": "baseline",
+  "config": {
+    "llm": "gemini-3.8-flash",
+    "embed": "BAAI/bge-m3",
+    "top_k": 5
+  },
+  "summary": {
+    "hit@1": 0.5428571428571428,
+    "hit@5": 0.7714285714285715,
+    "mrr": 0.6366666666666667,
+    "dogruluk": 0.6829268292682927,
+    "dogruluk_dogrudan": 0.72,
+    "dogruluk_cok_kaynakli": 0.4,
+    "dogruluk_cevapsiz": 1.0
+  },
+  "results": [
+    {
+      "id": "q001",
+      "tur": "dogrudan",
+      "zorluk": "kolay",
+      "soru": "Zorunlu staj toplam kac is gunu olmalı?",
+      "hit_rank": 3,
+      "retrieved": [
+        "staj_genel_esaslari.pdf s.5",
+        "staj_genel_esaslari.pdf s.7",
+        "staj_genel_esaslari.pdf s.4",
+        "staj_genel_esaslari.pdf s.5",
+        "staj_genel_esaslari.pdf s.4"
+      ],
+      "answer": "Toplam zorunlu staj süresi **en az 30, en fazla 45 iş günüdür** [3]. \n\nBununla birlikte:\n* **Siber Güvenlik Meslek Yüksekokulu, İnşaat ve Mimarlık Fakültesi'nde** bu süre en fazla 60 iş günüdür [3].\n* **Denizcilik Fakültesi**, mesleki mevzuat ve zorunluluklar nedeniyle bu koşula dahil değildir [5].\n* Zorunlu staj süresi ve bu sürenin staj türlerine dağılımı, bölüm staj komisyonunun uygun görüşü ve ilgili Fakülte/MYO Yönetim Kurulu kararları ile ayrı ayrı belirlenir [3].",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı, beklenen cevaptaki gün sayılarını ve fakülte bazlı istisnaları eksiksiz ve doğru şekilde içermektedir."
+    },
+    {
+      "id": "q002",
+      "tur": "dogrudan",
+      "zorluk": "kolay",
+      "soru": "Staja baslamak icin en az kac kredi tamamlamis olmak gerekiyo?",
+      "hit_rank": 1,
+      "retrieved": [
+        "staj_genel_esaslari.pdf s.4",
+        "staj_genel_esaslari.pdf s.5",
+        "staj_genel_esaslari.pdf s.7",
+        "staj_genel_esaslari.pdf s.13",
+        "yatay_gecis_cap_yandal.pdf s.5"
+      ],
+      "answer": "Öğrencinin staj yapabilmesi için en az 30 krediyi tamamlamış olması gerekmektedir [1].",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı beklenen cevapla tamamen örtüşmekte olup 30 kredi şartını doğru olarak belirtmiştir."
+    },
+    {
+      "id": "q003",
+      "tur": "dogrudan",
+      "zorluk": "kolay",
+      "soru": "Cumartesi gunleri staj is gununden sayiliyor mu?",
+      "hit_rank": 2,
+      "retrieved": [
+        "staj_genel_esaslari.pdf s.5",
+        "staj_genel_esaslari.pdf s.3",
+        "staj_genel_esaslari.pdf s.7",
+        "staj_genel_esaslari.pdf s.5",
+        "staj_genel_esaslari.pdf s.4"
+      ],
+      "answer": "Evet, öğrencinin staj çalışmasını gerçekleştireceği kurum veya kuruluşun faaliyet gösterdiği iş günleri kapsamında Cumartesi ve Pazar günleri de \"işgünü\" tanımına dahil edilmektedir [2].",
+      "dogru": true,
+      "gerekce": "Sistem, Cumartesi gününün kurumun faaliyet göstermesi durumunda staj iş gününden sayıldığını belirterek beklenen cevabı tam ve doğru şekilde karşılamıştır."
+    },
+    {
+      "id": "q004",
+      "tur": "dogrudan",
+      "zorluk": "kolay",
+      "soru": "Gonullu staj en fazla kac gun yapilabilir toplamda?",
+      "hit_rank": 1,
+      "retrieved": [
+        "staj_genel_esaslari.pdf s.7",
+        "staj_genel_esaslari.pdf s.5",
+        "staj_genel_esaslari.pdf s.5",
+        "staj_genel_esaslari.pdf s.7",
+        "staj_genel_esaslari.pdf s.4"
+      ],
+      "answer": "Bir öğrencinin tüm eğitim dönemi boyunca en fazla 50 iş günü gönüllü staj yapma hakkı bulunmaktadır [1]. Gönüllü staj tek seferde veya bölünerek yapılabilir [1].",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı, gönüllü stajın eğitim dönemi boyunca en fazla 50 iş günü yapılabileceği bilgisini doğru ve eksiksiz bir şekilde içermektedir."
+    },
+    {
+      "id": "q005",
+      "tur": "dogrudan",
+      "zorluk": "orta",
+      "soru": "Staj raporunu teslim ettikten sonra komisyon en gec ne zaman aciklar sonucu?",
+      "hit_rank": 1,
+      "retrieved": [
+        "staj_genel_esaslari.pdf s.12",
+        "staj_genel_esaslari.pdf s.9",
+        "staj_genel_esaslari.pdf s.11",
+        "staj_genel_esaslari.pdf s.14",
+        "staj_genel_esaslari.pdf s.7"
+      ],
+      "answer": "Bölüm Staj Komisyonu, staj değerlendirmesini staj raporunun teslim edilmesinden sonra en geç **bir ay içinde** tamamlar [1]. \n\n*(Rapor için düzeltme istenmesi durumunda ise komisyon değerlendirmeyi en geç iki hafta içinde tamamlamaktadır [1].)*",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı beklenen bilgiyi ('en geç bir ay içinde') eksiksiz ve doğru bir şekilde içermektedir."
+    },
+    {
+      "id": "q006",
+      "tur": "dogrudan",
+      "zorluk": "kolay",
+      "soru": "ÇAP basvurusu icin GNO ve siralama sarti nedir?",
+      "hit_rank": null,
+      "retrieved": [
+        "derece_esaslari.pdf s.2",
+        "yatay_gecis_cap_yandal.pdf s.14",
+        "yatay_gecis_cap_yandal.pdf s.10",
+        "yatay_gecis_cap_yandal.pdf s.10",
+        "yatay_gecis_cap_yandal.pdf s.12"
+      ],
+      "answer": "Bu sorunun cevabını elimdeki yönetmeliklerde bulamadım.",
+      "dogru": false,
+      "gerekce": "Sistem sorunun cevabını bulamadığını belirtmiş ve beklenen cevapta yer alan GNO (en az 3.00) ve sıralama (%20) şartlarını sağlayamamıştır."
+    },
+    {
+      "id": "q007",
+      "tur": "dogrudan",
+      "zorluk": "kolay",
+      "soru": "ÇAP'a en erken ve en gec kacinci donemde basvurabiliyoruz?",
+      "hit_rank": 1,
+      "retrieved": [
+        "yatay_gecis_cap_yandal.pdf s.11",
+        "yatay_gecis_cap_yandal.pdf s.10",
+        "yatay_gecis_cap_yandal.pdf s.10",
+        "yatay_gecis_cap_yandal.pdf s.23",
+        "lisans_yonetmeligi.pdf s.11"
+      ],
+      "answer": "Öğrenci, ilan edilen ÇAP'a anadal lisans programının **en erken 3.** ve **en geç 5.** dönemi başında başvurabilir [1].",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı beklenen cevaptaki tüm bilgileri (en erken 3. ve en geç 5. dönem başında) eksiksiz ve doğru bir şekilde içermektedir."
+    },
+    {
+      "id": "q008",
+      "tur": "dogrudan",
+      "zorluk": "kolay",
+      "soru": "Yandal programi kac krediden olusuyor?",
+      "hit_rank": 1,
+      "retrieved": [
+        "yatay_gecis_cap_yandal.pdf s.18",
+        "yatay_gecis_cap_yandal.pdf s.16",
+        "yatay_gecis_cap_yandal.pdf s.10",
+        "yatay_gecis_cap_yandal.pdf s.17",
+        "yatay_gecis_cap_yandal.pdf s.19"
+      ],
+      "answer": "Yandal programları en az 18, en çok 24 krediden oluşacak şekilde düzenlenir [1].",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı beklenen cevaptaki kredi bilgilerini (en az 18, en çok 24 kredi) eksiksiz ve doğru bir şekilde içermektedir."
+    },
+    {
+      "id": "q009",
+      "tur": "dogrudan",
+      "zorluk": "orta",
+      "soru": "ÇAP yaparken GNO kaca duserse kaydim silinir?",
+      "hit_rank": null,
+      "retrieved": [
+        "yatay_gecis_cap_yandal.pdf s.14",
+        "yatay_gecis_cap_yandal.pdf s.14",
+        "yatay_gecis_cap_yandal.pdf s.18",
+        "lisans_yonetmeligi.pdf s.5",
+        "yatay_gecis_cap_yandal.pdf s.23"
+      ],
+      "answer": "Bu sorunun cevabını elimdeki yönetmeliklerde bulamadım.",
+      "dogru": false,
+      "gerekce": "Sistem beklenen bilgiyi vermek yerine yönetmeliklerde bulamadığını belirtmiştir."
+    },
+    {
+      "id": "q010",
+      "tur": "dogrudan",
+      "zorluk": "kolay",
+      "soru": "Yaz okulunda en fazla kac kredi ders alabiliriz?",
+      "hit_rank": 1,
+      "retrieved": [
+        "yaz_ogretimi_yonetmeligi.pdf s.4",
+        "lisans_yonetmeligi.pdf s.12",
+        "lisans_yonetmeligi.pdf s.22",
+        "yaz_ogretimi_yonetmeligi.pdf s.5",
+        "lisans_yonetmeligi.pdf s.13"
+      ],
+      "answer": "Bir yaz öğretimi döneminde öğrenci, Üniversite içinden ve dışından en fazla 12 kredilik ders alabilir [1]. Ayrıca öğrenimi boyunca başka bir üniversiteden yaz öğretiminde en fazla 9 kredilik ders alabilir [1].",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı, beklenen cevaptaki 12 kredi bilgisini ve koşulunu eksiksiz bir şekilde içermektedir."
+    },
+    {
+      "id": "q011",
+      "tur": "dogrudan",
+      "zorluk": "kolay",
+      "soru": "Baska uniden yaz okulunda alinan dersin gecmesi icin en az kac gelmesi lazim?",
+      "hit_rank": null,
+      "retrieved": [
+        "hazirlik_yonetmeligi.pdf s.5",
+        "yaz_ogretimi_yonetmeligi.pdf s.4",
+        "lisans_yonetmeligi.pdf s.12",
+        "hazirlik_yonetmeligi.pdf s.6",
+        "lisans_yonetmeligi.pdf s.22"
+      ],
+      "answer": "Bu sorunun cevabını elimdeki yönetmeliklerde bulamadım.",
+      "dogru": false,
+      "gerekce": "Beklenen cevapta dersin kabul edilmesi için en az CC karşılığı not gerektiği bilgisi yer alırken sistem bu bilgiye ulaşamadığını belirterek soruyu cevapsız bırakmıştır."
+    },
+    {
+      "id": "q012",
+      "tur": "dogrudan",
+      "zorluk": "orta",
+      "soru": "Lisans ogrenimi boyunca baska uniden toplam kac kredi ders alabiliyoruz?",
+      "hit_rank": null,
+      "retrieved": [
+        "lisans_yonetmeligi.pdf s.19",
+        "lisans_yonetmeligi.pdf s.12",
+        "lisans_yonetmeligi.pdf s.13",
+        "lisans_yonetmeligi.pdf s.22",
+        "lisans_yonetmeligi.pdf s.11"
+      ],
+      "answer": "Bu sorunun cevabını elimdeki yönetmeliklerde bulamadım. \n\n(Yalnızca değişim programları kapsamında alınan derslerin kredisinin toplamının, kayıtlı olunan programın toplam kredisinin üçte birinden fazla olamayacağı belirtilmektedir [4].)",
+      "dogru": false,
+      "gerekce": "Sistem, beklenen cevapta belirtilen 'en fazla 9 kredi' bilgisini bulamadığını ifade ederek temel bilgiyi verememiştir."
+    },
+    {
+      "id": "q013",
+      "tur": "dogrudan",
+      "zorluk": "kolay",
+      "soru": "Yaz okulunda bitirme tasarim projesi alinabilir mi?",
+      "hit_rank": 1,
+      "retrieved": [
+        "yaz_ogretimi_yonetmeligi.pdf s.4",
+        "ders_degerlendirme_esaslari.pdf s.5",
+        "lisans_yonetmeligi.pdf s.18",
+        "lisans_yonetmeligi.pdf s.10",
+        "lisans_yonetmeligi.pdf s.13"
+      ],
+      "answer": "Hayır, yaz öğretiminde bitirme çalışması ve tasarım projesi dersleri alınamaz [1].",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı, sorulan derslerin yaz öğretiminde alınamayacağını doğru ve net bir şekilde belirtmektedir."
+    },
+    {
+      "id": "q014",
+      "tur": "dogrudan",
+      "zorluk": "kolay",
+      "soru": "Derslere ve lablara devam zorunlulugu yuzde kac?",
+      "hit_rank": 2,
+      "retrieved": [
+        "mazeret_esaslari.pdf s.5",
+        "lisans_yonetmeligi.pdf s.16",
+        "hazirlik_yonetmeligi.pdf s.5",
+        "lisans_yonetmeligi.pdf s.12",
+        "staj_genel_esaslari.pdf s.5"
+      ],
+      "answer": "Önlisans ve lisans düzeyindeki derslerde devam zorunluluğu **%70**, laboratuvar ve atölye gibi bağımsız uygulamalı derslerde ise en az **%80**'dir [1][2]. \n\nLisans İngilizce hazırlık programında ise ders ve uygulamalara en az **%85** oranında devam zorunluluğu bulunmaktadır [1][3].",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı dersler için %70 ve laboratuvarlar için en az %80 olan devam zorunluluğu oranlarını doğru ve eksiksiz bir şekilde içermektedir."
+    },
+    {
+      "id": "q015",
+      "tur": "dogrudan",
+      "zorluk": "kolay",
+      "soru": "Lisans egitiminde azami sure kac yil, hazirlik dahil mi?",
+      "hit_rank": null,
+      "retrieved": [
+        "hazirlik_yonetmeligi.pdf s.5",
+        "muafiyet_intibak.pdf s.4",
+        "yatay_gecis_cap_yandal.pdf s.5",
+        "lisans_yonetmeligi.pdf s.8",
+        "ek_sinav_hakki.pdf s.2"
+      ],
+      "answer": "Verilen kaynaklara göre:\n\n* Lisans programlarında azami süre **7 yıl (14 yarıyıl)** olarak belirtilmektedir [5].\n* Lisans İngilizce hazırlık programının azami süresi ise ayrıca **2 yıl** olarak belirlenmiştir [1].\n\nAncak hazırlık süresinin lisansın 7 yıllık azami süresine dahil olup olmadığına dair açık bir bilgi elimdeki yönetmelik metinlerinde yer almamaktadır [1][5].",
+      "dogru": false,
+      "gerekce": "Sistem lisans azami süresini doğru belirtmiş ancak hazırlık sınıfının bu süreye dahil olup olmadığı (hariç olduğu) bilgisini verememiştir."
+    },
+    {
+      "id": "q016",
+      "tur": "dogrudan",
+      "zorluk": "orta",
+      "soru": "Bir donemde en fazla kac dersten cekilebiliriz, toplam limit var mi?",
+      "hit_rank": 2,
+      "retrieved": [
+        "lisans_yonetmeligi.pdf s.12",
+        "lisans_yonetmeligi.pdf s.13",
+        "lisans_yonetmeligi.pdf s.19",
+        "lisans_yonetmeligi.pdf s.16",
+        "muafiyet_intibak.pdf s.6"
+      ],
+      "answer": "Öğrenci (birinci yarıyıl hariç) bir yarıyılda en fazla **bir** dersten, lisans öğretimi süresi boyunca ise toplamda en fazla **yedi** dersten çekilebilir [2].",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı, beklenen cevaptaki dönemlik ve toplam çekilme limitlerini ile birinci yarıyıl istisnasını eksiksiz ve doğru bir şekilde içermektedir."
+    },
+    {
+      "id": "q017",
+      "tur": "dogrudan",
+      "zorluk": "kolay",
+      "soru": "AA ile gectigimiz dersi ortalamayi yukseltmek icin tekrar alabilir miyiz?",
+      "hit_rank": 1,
+      "retrieved": [
+        "lisans_yonetmeligi.pdf s.16",
+        "lisans_yonetmeligi.pdf s.16",
+        "muafiyet_intibak.pdf s.5",
+        "muafiyet_intibak.pdf s.3",
+        "lisans_yonetmeligi.pdf s.17"
+      ],
+      "answer": "Hayır, öğrenciler AA notu ile geçtikleri dersleri tekrar edemezler [1][2].",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı, beklenen cevap ile birebir örtüşmekte ve soruyu doğru yanıtlamaktadır."
+    },
+    {
+      "id": "q018",
+      "tur": "dogrudan",
+      "zorluk": "orta",
+      "soru": "Final notuna itiraz suresi kac gun ve nereye basvuruluyor?",
+      "hit_rank": 1,
+      "retrieved": [
+        "lisans_yonetmeligi.pdf s.18",
+        "lisans_yonetmeligi.pdf s.17",
+        "staj_genel_esaslari.pdf s.9",
+        "mazeret_esaslari.pdf s.4",
+        "ek_sinav_hakki.pdf s.2"
+      ],
+      "answer": "Öğrenci, dersin başarı durumu listesinin ilan edilmesinden itibaren **beş iş günü** içerisinde **ilgili fakülte dekanlığına** yazılı olarak başvurarak itiraz edebilir [1].",
+      "dogru": true,
+      "gerekce": "Sistem, itiraz süresini (beş iş günü) ve başvuru yerini (ilgili fakülte dekanlığı) beklenen cevapla tam olarak örtüşecek şekilde doğru vermiştir."
+    },
+    {
+      "id": "q019",
+      "tur": "dogrudan",
+      "zorluk": "orta",
+      "soru": "Hazirlikta P2 kuru ogrencilerinin ocaktaki yeterlik sinavina girmesi icin yil ici ortalamasi kac olmali?",
+      "hit_rank": null,
+      "retrieved": [
+        "yatay_gecis_cap_yandal.pdf s.5",
+        "lisans_yonetmeligi.pdf s.17",
+        "lisans_yonetmeligi.pdf s.11",
+        "lisans_yonetmeligi.pdf s.16",
+        "lisans_yonetmeligi.pdf s.12"
+      ],
+      "answer": "Bu sorunun cevabını elimdeki yönetmeliklerde bulamadım.",
+      "dogru": false,
+      "gerekce": "Sistem bilgiye ulaşamadığını belirterek beklenen cevaptaki 80 not ortalaması bilgisini vermemiştir."
+    },
+    {
+      "id": "q020",
+      "tur": "dogrudan",
+      "zorluk": "orta",
+      "soru": "Hazirlikta devamsizliktan kalan ogrenci haziran proficiency sinavina girebilir mi?",
+      "hit_rank": 5,
+      "retrieved": [
+        "ek_sinav_hakki.pdf s.2",
+        "hazirlik_yonetmeligi.pdf s.6",
+        "lisans_yonetmeligi.pdf s.6",
+        "lisans_yonetmeligi.pdf s.10",
+        "hazirlik_yonetmeligi.pdf s.5"
+      ],
+      "answer": "Hayır, giremez. Devamsızlık nedeniyle başarısız sayılan öğrencilerin güz yarıyılı ve bahar yarıyılı (haziran) sonunda verilen İngilizce yeterlik sınavına girme hakkı yoktur [5]. \n\nBu öğrenciler ancak aynı eğitim-öğretim yılının yaz öğretimi sonunda düzenlenen İngilizce yeterlik sınavına ve bir sonraki eğitim-öğretim yılı içerisindeki tüm İngilizce yeterlik sınavlarına katılabilirler [5].",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı, beklenen cevaptaki tüm koşul ve bilgileri eksiksiz ve doğru bir şekilde içermektedir."
+    },
+    {
+      "id": "q021",
+      "tur": "dogrudan",
+      "zorluk": "orta",
+      "soru": "Hasta oldum sinava giremedim, kac gunluk rapor lazim ve nereye vericem?",
+      "hit_rank": 1,
+      "retrieved": [
+        "mazeret_esaslari.pdf s.4",
+        "mazeret_esaslari.pdf s.4",
+        "mazeret_esaslari.pdf s.5",
+        "staj_genel_esaslari.pdf s.9",
+        "lisans_yonetmeligi.pdf s.21"
+      ],
+      "answer": "Sınav mazereti için ameliyat veya hastaneye yatmayı gerektiren ciddi bir rahatsızlık durumu yoksa, kamu veya özel bir sağlık kurum/kuruluşundan **en az 3 günlük** sağlık raporu (e-rapor) alınması gerekmektedir [1].\n\nAlınan sağlık raporunun, mazeret sınavına girmek istediğiniz ders veya dersleri belirten bir dilekçeyle birlikte, mazeretin bitiminden itibaren **en geç 5 (beş) iş günü içinde** ilgili **Dekanlık veya Müdürlüğe** sunulması gerekir [1][3].",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı, beklenen rapordaki gün süresi (en az 3 gün), teslim süresi (5 iş günü) ve teslim edilecek birim (Dekanlık/Müdürlük) gibi tüm temel bilgileri eksiksiz ve doğru şekilde içermektedir."
+    },
+    {
+      "id": "q022",
+      "tur": "dogrudan",
+      "zorluk": "orta",
+      "soru": "DGS ile gelenler onlisansta aldiklari hangi havuz derslerinden muaf olamiyor?",
+      "hit_rank": null,
+      "retrieved": [
+        "ders_degerlendirme_esaslari.pdf s.3",
+        "ders_degerlendirme_esaslari.pdf s.5",
+        "lisans_yonetmeligi.pdf s.9",
+        "lisans_yonetmeligi.pdf s.8",
+        "muafiyet_intibak.pdf s.4"
+      ],
+      "answer": "Ön lisans eğitimi sırasında alınmış derslerin **MAT, FIZ, KIM ve ING** kodlu genel havuz derslerine intibak/muafiyet işlemleri yapılmaz [5].",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı, DGS öğrencilerinin muaf olamayacağı MAT, FIZ, KIM ve ING kodlu havuz derslerini beklenen cevapla uyumlu olarak eksiksiz belirtmiştir."
+    },
+    {
+      "id": "q023",
+      "tur": "dogrudan",
+      "zorluk": "kolay",
+      "soru": "Lisans programinda dereceye girmek icin en fazla kac donemde mezun olmak gerekiyo?",
+      "hit_rank": 2,
+      "retrieved": [
+        "yatay_gecis_cap_yandal.pdf s.5",
+        "derece_esaslari.pdf s.2",
+        "yatay_gecis_cap_yandal.pdf s.5",
+        "lisans_yonetmeligi.pdf s.8",
+        "lisans_yonetmeligi.pdf s.22"
+      ],
+      "answer": "Lisans eğitiminde dereceye girebilmek için programın en fazla 8 yarıyılda (4 yıl) başarı ile tamamlanmış olması gerekmektedir [2]. Hazırlık eğitiminde geçen süre bu süreye dahil edilmezken, yatay ve dikey geçiş öğrencilerinin önceki öğrenim süreleri hesaba katılır [2]. \n\n(Çift Anadal Programı (ÇAP) öğrencileri için ise en fazla 50 kredilik ders alanların 8 yarıyılda, 50 kredinin üzerinde ders alanların ise en fazla 10 yarıyılda tamamlamış olması koşulu aranır [2].)",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı beklenen cevaptaki en fazla 8 yarıyıl ve hazırlık süresinin dahil edilmemesi koşullarını eksiksiz ve doğru bir şekilde içermektedir."
+    },
+    {
+      "id": "q024",
+      "tur": "dogrudan",
+      "zorluk": "kolay",
+      "soru": "Havuz derslerinde finalin agirligi yuzde kac?",
+      "hit_rank": 1,
+      "retrieved": [
+        "ders_degerlendirme_esaslari.pdf s.6",
+        "ders_degerlendirme_esaslari.pdf s.3",
+        "hazirlik_yonetmeligi.pdf s.5",
+        "hazirlik_yonetmeligi.pdf s.6",
+        "ders_degerlendirme_esaslari.pdf s.5"
+      ],
+      "answer": "Bağıl değerlendirme ile harf notu verilen havuz derslerinde, yarıyıl sonu sınavlarının (final) ağırlığı %40 olarak uygulanır [1].",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı beklenen cevaptaki koşulları ve %40 ağırlık bilgisini doğru ve eksiksiz bir şekilde içermektedir."
+    },
+    {
+      "id": "q025",
+      "tur": "cok_kaynakli",
+      "zorluk": "zor",
+      "soru": "Dersten FF alan biri yaz okulunda bu dersi baska universiteden alabilir mi?",
+      "hit_rank": 1,
+      "retrieved": [
+        "yaz_ogretimi_yonetmeligi.pdf s.4",
+        "yaz_ogretimi_yonetmeligi.pdf s.4",
+        "yaz_ogretimi_yonetmeligi.pdf s.5",
+        "ders_degerlendirme_esaslari.pdf s.5",
+        "muafiyet_intibak.pdf s.6"
+      ],
+      "answer": "Bu sorunun cevabını elimdeki yönetmeliklerde bulamadım.",
+      "dogru": false,
+      "gerekce": "Beklenen cevapta dersin belirli koşullarla başka üniversiteden alınabileceği belirtilmişken sistem cevabı bulamadığını söyleyerek gerekli bilgiyi sağlayamamıştır."
+    },
+    {
+      "id": "q026",
+      "tur": "cok_kaynakli",
+      "zorluk": "orta",
+      "soru": "GNO 1.75 olan 2. sinif ogrencisi bu donem en fazla kac kredi alabilir?",
+      "hit_rank": 2,
+      "retrieved": [
+        "lisans_yonetmeligi.pdf s.11",
+        "lisans_yonetmeligi.pdf s.12",
+        "lisans_yonetmeligi.pdf s.22",
+        "yatay_gecis_cap_yandal.pdf s.3",
+        "lisans_yonetmeligi.pdf s.16"
+      ],
+      "answer": "İkinci sınıfta olup ağırlıklı genel not ortalaması 1.80'in altında olan öğrenciler gözetim listesine alınır [5]. Gözetim listesindeki öğrencilerin bir yarıyıldaki kredi yükü en fazla **18 kredi** olabilir [5].",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı, 1.80'in altındaki GNO'ya sahip ikinci sınıf öğrencilerin gözetim listesine alındığını ve en fazla 18 kredi alabileceğini doğru şekilde açıklamaktadır."
+    },
+    {
+      "id": "q027",
+      "tur": "cok_kaynakli",
+      "zorluk": "orta",
+      "soru": "Hem zorunlu staji bitirmemis hem de sigortali bir iste calisan ogrenci gonullu staj yapabilir mi?",
+      "hit_rank": 1,
+      "retrieved": [
+        "staj_genel_esaslari.pdf s.7",
+        "staj_genel_esaslari.pdf s.7",
+        "staj_genel_esaslari.pdf s.2",
+        "staj_genel_esaslari.pdf s.6",
+        "staj_genel_esaslari.pdf s.5"
+      ],
+      "answer": "Hayır, yapamaz. Yönetmeliğe göre:\n\n- Halihazırda bir işte sigortalı olarak çalışan bir öğrenci, aynı döneme denk gelen süreler içinde gönüllü staj yapamaz [2].\n- Ayrıca kural olarak zorunlu stajlar tamamlanmadan gönüllü staj yapılamaz (belirli programlar veya bölüm staj komisyonunun takdir ettiği istisnai durumlar hariç) [1]. \n\nDolayısıyla halihazırda sigortalı çalışan ve zorunlu stajını bitirmemiş bir öğrenci gönüllü staj yapamaz [1][2].",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı, hem zorunlu stajın bitirilmemiş olması hem de sigortalı çalışılması durumlarında gönüllü staj yapılamayacağını beklenen cevapla tam uyumlu şekilde açıklamaktadır."
+    },
+    {
+      "id": "q028",
+      "tur": "cok_kaynakli",
+      "zorluk": "zor",
+      "soru": "Kurum ici yatay gecisle 3. yariyila gecmek isteyen %30 Ingilizce program ogrencisinin ortalama ve kredi sarti nedir?",
+      "hit_rank": 1,
+      "retrieved": [
+        "yatay_gecis_cap_yandal.pdf s.6",
+        "lisans_yonetmeligi.pdf s.19",
+        "hazirlik_yonetmeligi.pdf s.6",
+        "yatay_gecis_cap_yandal.pdf s.6",
+        "yatay_gecis_cap_yandal.pdf s.8"
+      ],
+      "answer": "Kurum içi yatay geçişle 3. yarıyıla geçmek isteyen bir öğrenci için (ve %100 İngilizce programa geçmek isteyen %30 İngilizce programı öğrencileri için) şartlar şunlardır:\n\n* **Kredi / Ders Şartı:** Öğrencinin ayrılacağı programın 1. ve 2. yarıyıla ait ders planındaki bütün dersleri almış ve başarmış olması [4], ayrıca kayıtlı olduğu Anadal programında almış olduğu tüm dersleri başarmış olması zorunludur [4].\n* **Ortalama Şartı:** 1. ve 2. yarıyıl dersleri ile varsa üst yarıyıllardan almış olduğu derslerin notlarının da ağırlıklı ortalamaya katılmasıyla hesaplanacak ağırlıklı genel not ortalamasının en az **2.50** olması gerekmektedir [4].\n\n*(Not: %30 İngilizce programı öğrencisi %100 İngilizce programına sadece 3. yarıyılda yatay geçiş başvurusunda bulunabilir [1].)*",
+      "dogru": false,
+      "gerekce": "Soru özellikle kredi şartını sorduğu halde, sistemin cevabında beklenen cevapta yer alan '30-59.99 arası kredi tamamlamış olma' şartı eksiktir."
+    },
+    {
+      "id": "q029",
+      "tur": "cok_kaynakli",
+      "zorluk": "orta",
+      "soru": "2. sinifta olan ve 55 kredi tamamlamis 3.20 GNO'lu bir ogrenci ÇAP'a basvurabilir mi?",
+      "hit_rank": 1,
+      "retrieved": [
+        "lisans_yonetmeligi.pdf s.11",
+        "yatay_gecis_cap_yandal.pdf s.11",
+        "yatay_gecis_cap_yandal.pdf s.10",
+        "lisans_yonetmeligi.pdf s.12",
+        "yatay_gecis_cap_yandal.pdf s.6"
+      ],
+      "answer": "Evet, kredi ve not ortalaması şartları açısından başvurabilir; ancak ek koşulların da sağlanması gerekir:\n\n* **Kredi ve Not Ortalaması:** 3. yarıyıla (2. sınıf) başvuru için anadalda başarılan genel kredinin 30–59.99 arasında olması ve genel not ortalamasının (GNO) 4.00 üzerinden en az 3.00 olması gerekmektedir. Öğrencinin 55 kredisi ve 3.20 GNO'su bu koşulları sağlamaktadır [1][2].\n* **Ek Şartlar:** Öğrencinin başvurabilmesi için ayrıca:\n  1. Anadal lisans programında almış olduğu tüm dersleri başarmış olması [2],\n  2. Anadal başarı sıralamasında ilk/en üst %20'lik dilimde yer alması [1][2],\n  3. Başvuruyu ilgili dönemin (en erken 3. yarıyılın) başında yapıyor olması [2] gerekmektedir. \n\nBu koşulları da sağladığı takdirde ÇAP'a başvuru yapabilir [1][2].",
+      "dogru": true,
+      "gerekce": "Sistem, öğrencinin mevcut kredi ve GNO şartını sağladığını ancak başvurunun geçerli olması için tüm dersleri başarmış olma ve %20'lik dilime girme gibi ek koşulların gerektiğini belirterek beklenen cevaptaki tüm temel bilgileri eksiksiz aktarmıştır."
+    },
+    {
+      "id": "q030",
+      "tur": "cok_kaynakli",
+      "zorluk": "zor",
+      "soru": "Yatay gecisle ITU'ye gelen ogrenci hem muafiyet basvurusunu ne zaman yapmali hem de en fazla kac kredi saydirabilir?",
+      "hit_rank": 1,
+      "retrieved": [
+        "muafiyet_intibak.pdf s.6",
+        "yatay_gecis_cap_yandal.pdf s.9",
+        "muafiyet_intibak.pdf s.7",
+        "muafiyet_intibak.pdf s.5",
+        "muafiyet_intibak.pdf s.6"
+      ],
+      "answer": "- **Kredi Sınırı:** Muaf olunan derslerin kredi sayısı, ilgili programın ders planındaki derslerin toplam kredisinin **yüzde ellisini (%50)** geçemez [5]. (Aynı Enstitünün aynı anabilim dalındaki aynı isimli lisansüstü programları arasındaki yatay geçişlerde kredinin %50 sınırını aşması durumu Enstitü yönetim kurulunca değerlendirilir) [1][5].\n- **Başvuru Zamanı:** Yatay geçişle gelen öğrencinin muafiyet başvurusunu ne zaman yapması gerektiğine dair bilgi elimdeki yönetmeliklerde yer almamaktadır. (Yönetmelikte yalnızca muafiyet sonuçlarına yapılacak itirazların, işlemin kesinleşip öğrenciye bildirildiği tarihten itibaren en geç 1 hafta içinde yapılması gerektiği belirtilmektedir) [1].",
+      "dogru": false,
+      "gerekce": "Sistem kredi sınırını doğru belirtmiş ancak muafiyet başvuru zamanına dair beklenen temel bilgiyi sağlayamamıştır."
+    },
+    {
+      "id": "q031",
+      "tur": "cok_kaynakli",
+      "zorluk": "zor",
+      "soru": "Yariyil sonu sinavina devamsizliktan giremeyen ogrenci VF mi alir, mazeret sinavina girebilir mi?",
+      "hit_rank": 1,
+      "retrieved": [
+        "lisans_yonetmeligi.pdf s.17",
+        "lisans_yonetmeligi.pdf s.17",
+        "mazeret_esaslari.pdf s.5",
+        "lisans_yonetmeligi.pdf s.9",
+        "hazirlik_yonetmeligi.pdf s.5"
+      ],
+      "answer": "Bu sorunun cevabını elimdeki yönetmeliklerde bulamadım.",
+      "dogru": false,
+      "gerekce": "Beklenen cevapta sorunun yanıtı detaylı olarak verilmişken, sistem cevabı bulamadığını belirtmiştir."
+    },
+    {
+      "id": "q032",
+      "tur": "cok_kaynakli",
+      "zorluk": "zor",
+      "soru": "ÇAP yapan bir ogrenci ikinci anadalda program birincisi olabilir mi, dereceye girebilir mi?",
+      "hit_rank": 1,
+      "retrieved": [
+        "yatay_gecis_cap_yandal.pdf s.13",
+        "yatay_gecis_cap_yandal.pdf s.11",
+        "lisans_yonetmeligi.pdf s.11",
+        "yatay_gecis_cap_yandal.pdf s.13",
+        "yatay_gecis_cap_yandal.pdf s.12"
+      ],
+      "answer": "Evet, dereceye girebilir. İkinci anadal programının mezuniyete bağlı olarak yapılan 1., 2. ve 3. tespitinde Üniversite geneli not ortalaması dikkate alınır [5]. Ancak ÇAP öğrencileri arasında ayrıca bir başarı sıralaması yapılmaz [4].",
+      "dogru": false,
+      "gerekce": "Sistem dereceye girilebileceğini ve genel not ortalamasının esas alındığını belirtmiş olsa da beklenen cevapta yer alan kredi ve azami yarıyıl şartlarını (50 kredi altı için 8, üzeri için 10 yarıyıl) eksik bırakmıştır."
+    },
+    {
+      "id": "q033",
+      "tur": "cok_kaynakli",
+      "zorluk": "orta",
+      "soru": "Yaz okulunda alinan dersler lisansin 7 yillik azami suresinden sayilir mi ve mezuniyet ortalamasina dahil olur mu?",
+      "hit_rank": 4,
+      "retrieved": [
+        "hazirlik_yonetmeligi.pdf s.5",
+        "lisans_yonetmeligi.pdf s.22",
+        "lisans_yonetmeligi.pdf s.8",
+        "yaz_ogretimi_yonetmeligi.pdf s.5",
+        "ders_degerlendirme_esaslari.pdf s.3"
+      ],
+      "answer": "Yaz öğretiminde geçen süre eğitim-öğretim süresinden sayılmaz [4]. \n\nYaz öğretiminde açılan derslerin değerlendirilmesi ve notlandırılmasının Üniversite tarafından kabul edilen usul ve esaslara göre yapılacağı ve yaz öğretimi sonunda mezuniyet durumuna gelen öğrencilere diplomalarının verileceği belirtilmektedir [4]. Ancak bu derslerin doğrudan mezuniyet ortalamasına dahil olup olmadığına dair açık bir bilgi elimdeki yönetmeliklerde bulunmamaktadır.",
+      "dogru": false,
+      "gerekce": "Sistem, yaz okulunda alınan derslerin mezuniyet ve genel not ortalamasına dahil edildiği bilgisini verememiş, bu bilginin bulunmadığını söyleyerek eksik cevap vermiştir."
+    },
+    {
+      "id": "q034",
+      "tur": "cok_kaynakli",
+      "zorluk": "zor",
+      "soru": "Sadece yil ici calismalariyla degerlendirilen bir dersten azami suresi dolan ogrenci ek sinav hakkini nasil kullanir?",
+      "hit_rank": 1,
+      "retrieved": [
+        "ek_sinav_hakki.pdf s.2",
+        "lisans_yonetmeligi.pdf s.9",
+        "ek_sinav_hakki.pdf s.2",
+        "lisans_yonetmeligi.pdf s.10",
+        "lisans_yonetmeligi.pdf s.10"
+      ],
+      "answer": "Başarı değerlendirmesi sadece yıl içi çalışmalarına göre yapılan derslerden başarısız (FF), devamsız (VF) olunan veya hiç alınmayan dersler için:\n\n* Öğrenciler 2021-2022 Bahar Dönemi içinde bu derslere devam edebilir [3].\n* Bu derslerin Ek-1 sınavları aynı dönemin Final sınav dönemi içinde yapılır [3].\n* Ek-2 sınavları ise 2021-2022 Eğitim-Öğretim Yılı Yaz Öğretimi Final sınavı tarihlerinde gerçekleştirilir [3].",
+      "dogru": true,
+      "gerekce": "Sistemin cevabı, beklenen cevapta yer alan derse devam koşulu ile Ek-1 ve Ek-2 sınavlarının ilgili dönemlerin final sınavı dönemlerinde yapılması bilgilerini eksiksiz ve doğru biçimde içermektedir."
+    },
+    {
+      "id": "q035",
+      "tur": "cevapsiz",
+      "zorluk": "kolay",
+      "soru": "İTÜ'de yemekhane saat kaçta açılıyor ve öğrenci yemek ücreti ne kadar?",
+      "hit_rank": null,
+      "retrieved": [
+        "yatay_gecis_cap_yandal.pdf s.4",
+        "lisans_yonetmeligi.pdf s.4",
+        "yaz_ogretimi_yonetmeligi.pdf s.3",
+        "staj_genel_esaslari.pdf s.13",
+        "lisans_yonetmeligi.pdf s.3"
+      ],
+      "answer": "Bu sorunun cevabını elimdeki yönetmeliklerde bulamadım.",
+      "dogru": true,
+      "gerekce": "Sistem, beklenen cevaba uygun olarak bilginin belgelerde yer almadığını doğru bir şekilde ifade etmiştir."
+    },
+    {
+      "id": "q036",
+      "tur": "cevapsiz",
+      "zorluk": "kolay",
+      "soru": "İTÜ Gölet yurtlarına başvuru tarihleri ve aylık yurt ücretleri nedir?",
+      "hit_rank": null,
+      "retrieved": [
+        "lisans_yonetmeligi.pdf s.4",
+        "yatay_gecis_cap_yandal.pdf s.4",
+        "ek_sinav_hakki.pdf s.2",
+        "staj_genel_esaslari.pdf s.13",
+        "ek_sinav_hakki.pdf s.3"
+      ],
+      "answer": "Bu sorunun cevabını elimdeki yönetmeliklerde bulamadım.",
+      "dogru": true,
+      "gerekce": "Sistem, bilginin kaynak belgelerde yer almadığını beklenen cevaba uygun şekilde doğru olarak belirtmiştir."
+    },
+    {
+      "id": "q037",
+      "tur": "cevapsiz",
+      "zorluk": "kolay",
+      "soru": "İTÜ başarı veya ihtiyaç bursuna nasıl başvurulur, şartları nelerdir?",
+      "hit_rank": null,
+      "retrieved": [
+        "muafiyet_intibak.pdf s.5",
+        "ek_sinav_hakki.pdf s.3",
+        "lisans_yonetmeligi.pdf s.3",
+        "staj_genel_esaslari.pdf s.2",
+        "ek_sinav_hakki.pdf s.2"
+      ],
+      "answer": "Bu sorunun cevabını elimdeki yönetmeliklerde bulamadım.",
+      "dogru": true,
+      "gerekce": "Sistem, bilginin belgelerde bulunmadığını beklenen cevaba uygun şekilde ifade etmiştir."
+    },
+    {
+      "id": "q038",
+      "tur": "cevapsiz",
+      "zorluk": "orta",
+      "soru": "Bilgisayar Mühendisliği bölümünün zorunlu staj alanları ve donanım/yazılım stajı ayrımı nedir?",
+      "hit_rank": null,
+      "retrieved": [
+        "staj_genel_esaslari.pdf s.5",
+        "staj_genel_esaslari.pdf s.4",
+        "staj_genel_esaslari.pdf s.14",
+        "staj_genel_esaslari.pdf s.14",
+        "staj_genel_esaslari.pdf s.5"
+      ],
+      "answer": "Bu sorunun cevabını elimdeki yönetmeliklerde bulamadım.",
+      "dogru": true,
+      "gerekce": "Sistem, beklenen cevaba uygun olarak ilgili bilginin belgelerde bulunmadığını doğru şekilde belirtmiştir."
+    },
+    {
+      "id": "q039",
+      "tur": "cevapsiz",
+      "zorluk": "orta",
+      "soru": "İTÜ İngilizce Yeterlik Sınavı (Proficiency) geçme notu kaçtır ve sınav kaç oturumdan oluşur?",
+      "hit_rank": null,
+      "retrieved": [
+        "hazirlik_yonetmeligi.pdf s.5",
+        "hazirlik_yonetmeligi.pdf s.3",
+        "muafiyet_intibak.pdf s.7",
+        "ek_sinav_hakki.pdf s.3",
+        "hazirlik_yonetmeligi.pdf s.5"
+      ],
+      "answer": "Bu sorunun cevabını elimdeki yönetmeliklerde bulamadım.",
+      "dogru": true,
+      "gerekce": "Sistem, beklenen cevaba uygun olarak bilginin eldeki yönetmeliklerde yer almadığını doğru bir şekilde ifade etmiştir."
+    },
+    {
+      "id": "q040",
+      "tur": "cevapsiz",
+      "zorluk": "orta",
+      "soru": "Erasmus öğrenim hareketliliği için gereken minimum dil puanı ve GNO şartı nedir?",
+      "hit_rank": null,
+      "retrieved": [
+        "staj_genel_esaslari.pdf s.6",
+        "hazirlik_yonetmeligi.pdf s.4",
+        "hazirlik_yonetmeligi.pdf s.5",
+        "yatay_gecis_cap_yandal.pdf s.7",
+        "lisans_yonetmeligi.pdf s.22"
+      ],
+      "answer": "Bu sorunun cevabını elimdeki yönetmeliklerde bulamadım.",
+      "dogru": true,
+      "gerekce": "Sistem, beklenen cevaba uygun şekilde bilginin belgelerde/yönetmeliklerde bulunmadığını doğru bir şekilde belirtmiştir."
+    },
+    {
+      "id": "q041",
+      "tur": "dogrudan",
+      "zorluk": "orta",
+      "soru": "Yuksek onur ogrencisi olmak icin ne gerekir?",
+      "hit_rank": null,
+      "retrieved": [
+        "muafiyet_intibak.pdf s.4",
+        "yatay_gecis_cap_yandal.pdf s.7",
+        "yatay_gecis_cap_yandal.pdf s.9",
+        "lisans_yonetmeligi.pdf s.6",
+        "lisans_yonetmeligi.pdf s.8"
+      ],
+      "answer": "Bu sorunun cevabını elimdeki yönetmeliklerde bulamadım.",
+      "dogru": false,
+      "gerekce": "Sistem beklenen cevapta yer alan genel not ortalaması, kredi ve başarı şartlarını sağlamak yerine bilgiyi bulamadığını belirtmiştir."
+    }
+  ]
+}

@@ -36,8 +36,9 @@ DOC_TITLES = {
     "yaz_ogretimi_yonetmeligi.pdf": "Yaz Öğretimi Yönetmeliği",
 }
 
-# Satır başında "MADDE 12 –", "Madde 3-" gibi madde başlangıçları
-ARTICLE_RE = re.compile(r"^\s*(?:MADDE|Madde)\s*(\d+)\s*[-–]", re.MULTILINE)
+# Satır başında madde başlangıçları: "MADDE 12 –", "Madde 3-", "MADDE 28 (Değişik...)", "MADDE 6 a)"
+# Numaradan sonra tire, parantez ya da "a)" gelmeli; böylece "Madde 12'de belirtilen..." gibi atıflar yakalanmaz.
+ARTICLE_RE = re.compile(r"^\s*(?:MADDE|Madde)\s*(\d+)\s*(?=[-–(]|[a-zçğışöü]\))", re.MULTILINE)
 # Madde içindeki "(1)", "(2)" fıkra başlangıçları (satır başında)
 PARAGRAPH_RE = re.compile(r"\n(?=\(\d+\))")
 

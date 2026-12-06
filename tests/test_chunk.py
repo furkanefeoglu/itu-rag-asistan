@@ -61,3 +61,12 @@ def test_document_without_articles_falls_back_to_fixed():
     chunks = article_chunks(pages)
     assert len(chunks) == 1
     assert "article" not in chunks[0]
+
+
+def test_article_regex_handles_format_variants():
+    from itu_rag_asistan.chunk import ARTICLE_RE
+
+    assert ARTICLE_RE.match("MADDE 28\xa0(Değişik Cümle:RG-26/01/2020)")  # tire yok, parantez var
+    assert ARTICLE_RE.match("MADDE 6 a) Bir dersin ...")                 # tire yok, bent var
+    assert ARTICLE_RE.match("Madde 7- Öğrencinin ...")
+    assert not ARTICLE_RE.match("Madde 12'de belirtilen koşullar")         # atıf, madde başlangıcı değil

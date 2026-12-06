@@ -12,7 +12,7 @@ from pathlib import Path
 from google.genai import errors, types
 
 from itu_rag_asistan import config
-from itu_rag_asistan.generate import answer, get_client
+from itu_rag_asistan.generate import answer, format_context, get_client
 from itu_rag_asistan.retrieve import search
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +31,43 @@ Kurallar:
 - Beklenen cevap "Belgelerde bu bilgi yok" ise: sistem bulamadığını söylediyse true, bir cevap uydurduysa false.
 
 Sadece şu JSON'u döndür: {{"dogru": true veya false, "gerekce": "tek cümle"}}"""
+
+
+FAITHFULNESS_PROMPT = """Bir soru-cevap sisteminin cevabının KAYNAKLARA SADAKATİNİ değerlendiriyorsun.
+Doğru cevabın ne olduğuyla ilgilenmiyorsun; sadece cevaptaki her iddianın verilen kaynaklarda yazıp yazmadığına bakıyorsun.
+
+KAYNAKLAR:
+{context}
+
+CEVAP:
+{answer}
+
+Görev:
+1. Cevabı tek tek doğrulanabilir iddialara ayır (sayı, koşul, süre, kural içeren her cümle bir iddia).
+2. Her iddia için: hangi kaynak numaralarına atıf yapılmış ([1], [2]...)?
+3. "destekleniyor": iddia, kaynakların HERHANGİ birinde açıkça yazıyor mu?
+4. "atif_destekliyor": atıf yapılan kaynak(lar) bu iddiayı gerçekten içeriyor mu? Atıf yoksa false.
+"Bulamadım" gibi ifadeler iddia sayılmaz.
+
+Sadece şu JSON'u döndür:
+{{"iddialar": [{{"iddia": "kısa özet", "atif": [1], "destekleniyor": true, "atif_destekliyor": true}}]}}"""
+
+
+def faithfulness(answer_text: str, sources: list[dict], model: str) -> dict:
+    """Cevaptaki iddiaların kaynaklarda geçip geçmediğini ve atıfların doğruluğunu ölçer."""
+    response = get_client().models.generate_content(
+        model=model,
+        contents=FAITHFULNESS_PROMPT.format(context=format_context(sources), answer=answer_text),
+        config=types.GenerateContentConfig(temperature=0, response_mime_type="application/json"),
+    )
+    claims = json.loads(response.text).get("iddialar", [])
+    cited = [c for c in claims if c.get("atif")]
+    return {
+        "iddia_sayisi": len(claims),
+        "sadakat": sum(bool(c.get("destekleniyor")) for c in claims) / len(claims) if claims else None,
+        "atif_isabeti": sum(bool(c.get("atif_destekliyor")) for c in cited) / len(cited) if cited else None,
+        "desteklenmeyen": [c.get("iddia", "") for c in claims if not c.get("destekleniyor")],
+    }
 
 
 def with_retry(fn, *args, tries=5, **kwargs):
@@ -125,6 +162,10 @@ def summarize(results: list[dict], top_k: int) -> dict:
     }
     if multi:
         summary["tam_kapsama_cok_kaynakli"] = sum(r["kapsama"] == 1 for r in multi) / len(multi)
+    for key in ("sadakat", "atif_isabeti"):
+        values = [r[key] for r in results if r.get(key) is not None]
+        if values:
+            summary[key] = sum(values) / len(values)
     for key in ("retrieval_ms", "generation_ms"):
         values = sorted(r[key] for r in results if key in r)
         if values:
@@ -164,6 +205,8 @@ def evaluate(row: dict, args) -> tuple[dict, list[dict]]:
         verdict = with_retry(judge, row["soru"], row["beklenen_cevap"], generated, args.judge_model)
         record["dogru"] = bool(verdict.get("dogru"))
         record["gerekce"] = verdict.get("gerekce", "")
+        if args.faithfulness:
+            record.update(with_retry(faithfulness, generated, sources, args.judge_model))
     return record, sources
 
 
@@ -177,6 +220,8 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=8, help="Aynı anda kaç soru işlensin (1 = sırayla)")
     parser.add_argument("--set", choices=["dev", "holdout", "all"], default="dev",
                         help="dev: geliştirmede kullanılan sorular, holdout: sadece final ölçüm için")
+    parser.add_argument("--faithfulness", action="store_true",
+                        help="Cevaptaki iddiaların kaynaklarda geçip geçmediğini de ölç (soru başına +1 LLM çağrısı)")
     parser.add_argument("--judge-model", default=config.JUDGE_MODEL, help="Hakem model (cevap modelinden farklı olmalı)")
     args = parser.parse_args()
 
@@ -228,9 +273,12 @@ def main() -> None:
             "n": len(rows),
             "llm": None if args.retrieval_only else config.LLM_MODEL,
             "judge": None if args.retrieval_only else args.judge_model,
+            "faithfulness": args.faithfulness,
             "embed": config.EMBED_MODEL,
             "top_k": args.top_k,
             "search": args.search,
+            "rerank": {"model": config.RERANK_MODEL, "candidates": config.RERANK_CANDIDATES,
+                       "max_len": config.RERANK_MAX_LEN} if args.search == "rerank" else None,
             "chunking": chunking,
         },
         "summary": summary,

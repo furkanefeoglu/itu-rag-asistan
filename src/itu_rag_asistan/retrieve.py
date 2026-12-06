@@ -4,7 +4,7 @@
   vector : bge-m3 embedding ile anlamsal arama (Qdrant)
   bm25   : kelime eşleşmesine dayalı klasik arama (chunks.jsonl üzerinden, bellekte)
   hybrid : ikisinin sonuçlarını Reciprocal Rank Fusion (RRF) ile birleştirir
-  rerank : hybrid'in ilk RERANK_CANDIDATES adayını cross-encoder (bge-reranker-v2-m3) ile yeniden sıralar
+  rerank : hybrid'in ilk config.RERANK_CANDIDATES adayını cross-encoder (bge-reranker-v2-m3) ile yeniden sıralar
 
 Kullanım:
   uv run python -m itu_rag_asistan.retrieve --mode hybrid "P2 kuru yeterlik sinavi"
@@ -28,7 +28,6 @@ CHUNKS_FILE = ROOT / "data" / "processed" / "chunks.jsonl"
 CANDIDATES = 30  # her yöntemden RRF'ye girecek aday sayısı
 RRF_K = 60       # RRF sabiti: büyük değer = sıralamadaki farklar daha yumuşak etkiler
 STEM_LEN = 5     # Türkçe için basit kök bulma: kelimenin ilk 5 harfi
-RERANK_CANDIDATES = 20  # reranker'a gidecek aday sayısı (fazlası CPU'da yavaşlatır)
 
 # Türkçe karakterleri ASCII'ye indir: "başvurusu" ve "basvurusu" aynı kelime olsun
 TR_FOLD = str.maketrans("çğıöşüâîûÇĞIİÖŞÜ", "cgiosuaiucgiiosu")
@@ -82,7 +81,7 @@ def get_reranker():
     bu yüzden sadece ilk adaylara uygulanır."""
     from sentence_transformers import CrossEncoder
 
-    return CrossEncoder(config.RERANK_MODEL, max_length=512)
+    return CrossEncoder(config.RERANK_MODEL, max_length=config.RERANK_MAX_LEN)
 
 
 def rerank(query: str, candidates: list[dict], top_k: int) -> list[dict]:
@@ -130,7 +129,7 @@ def search(query: str, top_k: int = 8, mode: str | None = None) -> list[dict]:
     if mode == "hybrid":
         return rrf([vector_search(query, CANDIDATES), bm25_search(query, CANDIDATES)], top_k)
     if mode == "rerank":
-        candidates = rrf([vector_search(query, CANDIDATES), bm25_search(query, CANDIDATES)], RERANK_CANDIDATES)
+        candidates = rrf([vector_search(query, CANDIDATES), bm25_search(query, CANDIDATES)], config.RERANK_CANDIDATES)
         return rerank(query, candidates, top_k)
     raise ValueError(f"Bilinmeyen arama modu: {mode}")
 
